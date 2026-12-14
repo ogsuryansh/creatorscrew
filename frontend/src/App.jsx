@@ -16,13 +16,34 @@ function getInitialRoute() {
   return { view: 'home', mode: 'signin' }
 }
 
+function getInitialTheme() {
+  try {
+    const saved = localStorage.getItem('cc_theme')
+    if (saved === 'dark' || saved === 'light') return saved
+  } catch {}
+  return 'light'
+}
+
 export default function App() {
   const initial = getInitialRoute()
   const [view, setView] = useState(initial.view)
   const [authMode, setAuthMode] = useState(initial.mode)
   const [authRole, setAuthRole] = useState('creator')
-  const [contactModal, setContactModal] = useState(null) // null | 'brand' | 'creator'
+  const [contactModal, setContactModal] = useState(null)
   const [user, setUser] = useState(null)
+  const [theme, setTheme] = useState(getInitialTheme)
+
+  useEffect(() => {
+    const isDark = theme === 'dark'
+    document.documentElement.classList.toggle('dark', isDark)
+    try {
+      localStorage.setItem('cc_theme', theme)
+    } catch {}
+    const meta = document.querySelector('meta[name="theme-color"]')
+    if (meta) meta.setAttribute('content', isDark ? '#09090b' : '#f8fafc')
+  }, [theme])
+
+  const toggleTheme = () => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -112,7 +133,7 @@ export default function App() {
   }, [contactModal])
 
   if (view === 'admin') {
-    return <AdminPage onBackHome={goHome} />
+    return <AdminPage theme={theme} onToggleTheme={toggleTheme} onBackHome={goHome} />
   }
 
   if (view === 'auth') {
@@ -121,6 +142,8 @@ export default function App() {
         key={`${authMode}-${authRole}`}
         initialMode={authMode}
         initialRole={authRole}
+        theme={theme}
+        onToggleTheme={toggleTheme}
         onAuthSuccess={(data) => {
           if (data?.user) {
             setUser(data.user)
@@ -137,6 +160,8 @@ export default function App() {
       {user ? (
         <DashboardPage
           user={user}
+          theme={theme}
+          onToggleTheme={toggleTheme}
           onLogout={handleLogout}
           onSwitchRole={handleSwitchRole}
           onOpenAuth={openAuth}
@@ -146,6 +171,8 @@ export default function App() {
       ) : (
         <LandingPage
           user={user}
+          theme={theme}
+          onToggleTheme={toggleTheme}
           onLogout={handleLogout}
           onOpenAuth={openAuth}
           onOpenAdmin={openAdmin}

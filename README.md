@@ -1,8 +1,8 @@
-# Creator's Crew
+# CreatorsCrew
 
-> Small creators. Serious impact.
+> One brief. Four formats. Verified views.
 
-A full-stack React + Node.js website for Creator's Crew — a creator marketing platform.
+A full-stack React + Node.js website for CreatorsCrew — a multi-format content clipping and creator distribution platform.
 
 ## Project Structure
 

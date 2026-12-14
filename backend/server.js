@@ -970,5 +970,5 @@ app.get('/api/health', (req, res) =>
 )
 
 app.listen(PORT, () => {
-  console.log(`🚀 CreatorCrew backend running on ${BACKEND_URL}`)
+  console.log(`🚀 CreatorsCrew backend running on ${BACKEND_URL}`)
 })

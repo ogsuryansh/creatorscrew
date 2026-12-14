@@ -5,10 +5,25 @@ import WorkflowSection from './WorkflowSection'
 import PayoutEstimator from './PayoutEstimator'
 import { CTASection, Footer } from './CTASection'
 
-export default function LandingPage({ user, onLogout, onOpenAuth, onOpenAdmin, onOpenContact }) {
+export default function LandingPage({
+  user,
+  theme,
+  onToggleTheme,
+  onLogout,
+  onOpenAuth,
+  onOpenAdmin,
+  onOpenContact,
+}) {
   return (
-    <div className="min-h-screen bg-[#09090B] text-zinc-100">
-      <Navbar user={user} onLogout={onLogout} onOpenAuth={onOpenAuth} onOpenContact={onOpenContact} />
+    <div className="min-h-screen bg-slate-50 text-slate-950 dark:bg-[#09090B] dark:text-zinc-100 transition-colors">
+      <Navbar
+        user={user}
+        theme={theme}
+        onToggleTheme={onToggleTheme}
+        onLogout={onLogout}
+        onOpenAuth={onOpenAuth}
+        onOpenContact={onOpenContact}
+      />
       <main>
         <Hero onOpenContact={onOpenContact} onOpenAuth={onOpenAuth} />
         <FormatsBento />

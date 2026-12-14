@@ -1,9 +1,10 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { ShieldCheck, Mail, Lock, ArrowRight, ArrowLeft, Loader2 } from 'lucide-react'
 import { AuthInput, validateEmail } from '../auth'
+import ThemeToggle from '../ThemeToggle'
 
-export default function AdminLogin({ onSuccess, onBackHome }) {
+export default function AdminLogin({ theme = 'light', onToggleTheme, onSuccess, onBackHome }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState({})
@@ -45,46 +46,49 @@ export default function AdminLogin({ onSuccess, onBackHome }) {
 
   return (
     <div
-      className="min-h-screen w-full bg-[#09090B] text-zinc-100 relative overflow-hidden flex flex-col items-center justify-center px-4 py-10"
+      className="min-h-screen w-full bg-slate-50 text-slate-950 dark:bg-[#09090B] dark:text-zinc-100 relative overflow-hidden flex flex-col items-center justify-center px-4 py-10 transition-colors"
       style={{ fontFamily: '"Plus Jakarta Sans", "Inter", system-ui, sans-serif' }}
     >
-      {/* Ambient Radial Glow */}
+      {/* Subtle Blue Wash */}
       <div className="pointer-events-none fixed inset-0">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[720px] h-[480px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(124,58,237,0.18)_0%,transparent_70%)] blur-2xl" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[720px] h-[480px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(37,99,235,0.08)_0%,transparent_70%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(37,99,235,0.14)_0%,transparent_70%)] blur-2xl" />
       </div>
 
       <div className="relative z-10 w-full max-w-[440px]">
-        {onBackHome && (
-          <button
-            type="button"
-            onClick={onBackHome}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-white mb-4 px-1 cursor-pointer transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to site</span>
-          </button>
-        )}
+        <div className="flex items-center justify-between mb-4 px-1">
+          {onBackHome ? (
+            <button
+              type="button"
+              onClick={onBackHome}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-950 dark:text-zinc-400 dark:hover:text-white cursor-pointer transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to site</span>
+            </button>
+          ) : (
+            <div />
+          )}
+          {onToggleTheme && <ThemeToggle theme={theme} onToggle={onToggleTheme} />}
+        </div>
 
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.28, ease: 'easeOut' }}
-          className="rounded-3xl bg-[#121216]/95 border border-white/[0.08] p-7 sm:p-8 shadow-[0_30px_90px_rgba(0,0,0,0.85)] backdrop-blur-xl relative overflow-hidden"
+          className="rounded-3xl bg-white dark:bg-[#0E1015]/95 border border-slate-200 dark:border-white/[0.08] p-7 sm:p-8 shadow-xl relative overflow-hidden"
         >
-          <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#8B5CF6]/60 to-transparent" />
-
           <div className="flex items-center justify-between mb-5">
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#7C3AED]/15 border border-[#8B5CF6]/30 text-[11px] font-semibold text-[#C4B5FD]">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-[#2563EB] dark:bg-[#2563EB]/15 dark:border-[#3B82F6]/30 text-[11px] font-semibold dark:text-[#93C5FD]">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Admin Console</span>
             </div>
-            <span className="text-[11px] font-mono text-zinc-500">CreatorCrew</span>
+            <span className="text-[11px] font-mono text-slate-400 dark:text-zinc-500">CreatorsCrew</span>
           </div>
 
-          <h1 className="text-2xl font-bold tracking-tight text-white mb-1">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white mb-1">
             Admin sign in
           </h1>
-          <p className="text-xs text-zinc-400 mb-6">
+          <p className="text-xs text-slate-600 dark:text-zinc-400 mb-6">
             Review registered users, creators, companies, and campaign approvals.
           </p>
 
@@ -124,7 +128,7 @@ export default function AdminLogin({ onSuccess, onBackHome }) {
             />
 
             {serverError && (
-              <div className="mb-4 px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-300">
+              <div className="mb-4 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 dark:bg-rose-500/10 dark:border-rose-500/25 dark:text-rose-300">
                 {serverError}
               </div>
             )}
@@ -132,7 +136,7 @@ export default function AdminLogin({ onSuccess, onBackHome }) {
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-11 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#8B5CF6] hover:from-[#6D28D9] hover:to-[#7C3AED] text-white text-sm font-semibold shadow-[0_8px_24px_rgba(124,58,237,0.35)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+              className="w-full h-11 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >
               {loading ? (
                 <>

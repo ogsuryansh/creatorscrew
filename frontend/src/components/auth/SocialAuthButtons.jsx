@@ -1,4 +1,4 @@
-function GoogleIcon() {
+﻿function GoogleIcon() {
   return (
     <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
       <path
@@ -33,18 +33,18 @@ export default function SocialAuthButtons({
         tabIndex={tabIndex}
         disabled={Boolean(loadingProvider)}
         onClick={() => onSocialAuth?.('google')}
-        className="w-full h-10 inline-flex items-center justify-center gap-2.5 rounded-xl bg-[#1E1E24] border border-white/[0.08] text-xs font-semibold text-zinc-200 hover:bg-[#25252D] hover:border-white/[0.16] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
+        className="w-full h-10 inline-flex items-center justify-center gap-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 dark:bg-[#161922] dark:border-white/[0.08] dark:text-zinc-200 dark:hover:bg-[#25252D] dark:hover:border-white/[0.16] text-xs font-semibold hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
       >
         <GoogleIcon />
         <span>{loadingProvider === 'google' ? 'Connecting...' : 'Continue with Google'}</span>
       </button>
 
       <div className="relative flex items-center my-4">
-        <div className="flex-grow border-t border-white/[0.08]" />
-        <span className="mx-3 shrink-0 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+        <div className="flex-grow border-t border-slate-200 dark:border-white/[0.08]" />
+        <span className="mx-3 shrink-0 text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-zinc-500">
           or continue with email
         </span>
-        <div className="flex-grow border-t border-white/[0.08]" />
+        <div className="flex-grow border-t border-slate-200 dark:border-white/[0.08]" />
       </div>
     </div>
   )

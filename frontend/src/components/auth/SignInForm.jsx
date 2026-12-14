@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Mail, Lock, ArrowRight, Check, Loader2 } from 'lucide-react'
 import AuthInput from './AuthInput'
@@ -106,20 +106,20 @@ export default function SignInForm({
             className="w-full"
           >
             <div className="mb-5">
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#7C3AED]/15 text-[#A78BFA] border border-[#8B5CF6]/25 mb-3">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-[#2563EB] border border-blue-200 dark:bg-[#2563EB]/15 dark:text-[#60A5FA] dark:border-[#3B82F6]/25 mb-3">
                 Account Recovery
               </span>
-              <h2 className="text-2xl font-bold tracking-tight text-white">
+              <h2 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
                 Reset your password
               </h2>
-              <p className="text-xs text-zinc-400 mt-1">
+              <p className="text-xs text-slate-600 dark:text-zinc-400 mt-1">
                 Enter your email and we&apos;ll send a secure reset link.
               </p>
             </div>
 
             {resetSent ? (
-              <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-300 mb-5">
-                If an account exists for <strong className="text-white">{form.email}</strong>, a reset link is on the way.
+              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 dark:bg-emerald-500/10 dark:border-emerald-500/25 dark:text-emerald-300 mb-5">
+                If an account exists for <strong className="font-semibold">{form.email}</strong>, a reset link is on the way.
               </div>
             ) : (
               <AuthInput
@@ -129,7 +129,7 @@ export default function SignInForm({
                 name="email"
                 value={form.email}
                 onChange={handleChange}
-                placeholder="you@creatorcrew.io"
+                placeholder="you@creatorscrew.io"
                 icon={Mail}
                 error={errors.email}
                 autoComplete="email"
@@ -143,7 +143,7 @@ export default function SignInForm({
                   type="submit"
                   tabIndex={tabIndex}
                   disabled={submitting}
-                  className="w-full h-11 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#8B5CF6] hover:from-[#6D28D9] hover:to-[#7C3AED] text-white text-sm font-semibold shadow-[0_8px_24px_rgba(124,58,237,0.35)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
+                  className="w-full h-11 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
                 >
                   {submitting ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -164,7 +164,7 @@ export default function SignInForm({
                   setResetSent(false)
                   setErrors({})
                 }}
-                className="w-full h-10 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-xs font-medium text-zinc-300 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
+                className="w-full h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] text-xs font-medium dark:text-zinc-300 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
               >
                 Back to Sign In
               </button>
@@ -181,10 +181,10 @@ export default function SignInForm({
             className="w-full"
           >
             <motion.div variants={staggerItem} className="mb-4">
-              <h2 className="text-2xl font-bold tracking-tight text-white">
-                Sign in to CreatorCrew
+              <h2 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
+                Sign in to CreatorsCrew
               </h2>
-              <p className="text-xs text-zinc-400 mt-1">
+              <p className="text-xs text-slate-600 dark:text-zinc-400 mt-1">
                 Access your clips, analytics, and campaign payouts.
               </p>
             </motion.div>
@@ -247,7 +247,7 @@ export default function SignInForm({
                       setErrors({})
                       setForgotMode(true)
                     }}
-                    className="text-[11px] font-medium text-[#A78BFA] hover:text-[#C4B5FD] transition-colors cursor-pointer focus:outline-none focus-visible:underline"
+                    className="text-[11px] font-medium text-[#2563EB] hover:text-[#1D4ED8] dark:text-[#60A5FA] dark:hover:text-[#93C5FD] transition-colors cursor-pointer focus:outline-none focus-visible:underline"
                   >
                     Forgot password?
                   </button>
@@ -266,18 +266,18 @@ export default function SignInForm({
                     onChange={(e) => setRememberMe(e.target.checked)}
                     className="peer sr-only"
                   />
-                  <span className="w-4 h-4 rounded-md bg-[#1E1E24] border border-white/[0.14] peer-checked:bg-[#7C3AED] peer-checked:border-[#8B5CF6] peer-focus-visible:ring-2 peer-focus-visible:ring-[#8B5CF6] transition-all flex items-center justify-center">
+                  <span className="w-4 h-4 rounded-md bg-slate-100 border border-slate-300 dark:bg-[#161922] dark:border-white/[0.14] peer-checked:bg-[#2563EB] peer-checked:border-[#2563EB] peer-focus-visible:ring-2 peer-focus-visible:ring-[#3B82F6] transition-all flex items-center justify-center">
                     {rememberMe && <Check className="w-3 h-3 text-white stroke-[3]" />}
                   </span>
                 </span>
-                <span className="text-xs text-zinc-400 group-hover:text-zinc-300 transition-colors">
+                <span className="text-xs text-slate-600 group-hover:text-slate-900 dark:text-zinc-400 dark:group-hover:text-zinc-300 transition-colors">
                   Remember me for 30 days
                 </span>
               </label>
             </motion.div>
 
             {serverError && (
-              <div className="mb-3 px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-300">
+              <div className="mb-3 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 dark:bg-rose-500/10 dark:border-rose-500/25 dark:text-rose-300">
                 {serverError}
               </div>
             )}
@@ -288,7 +288,7 @@ export default function SignInForm({
                 type="submit"
                 tabIndex={tabIndex}
                 disabled={submitting}
-                className="w-full h-11 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#8B5CF6] hover:from-[#6D28D9] hover:to-[#7C3AED] text-white text-sm font-semibold shadow-[0_8px_24px_rgba(124,58,237,0.35)] hover:shadow-[0_12px_28px_rgba(139,92,246,0.45)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#121216]"
+                className="w-full h-11 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#0E1015]"
               >
                 {submitting ? (
                   <>
@@ -305,13 +305,13 @@ export default function SignInForm({
             </motion.div>
 
             {/* Mobile quick switch helper */}
-            <motion.p variants={staggerItem} className="md:hidden text-center text-xs text-zinc-400 mt-5">
-              New to CreatorCrew?{' '}
+            <motion.p variants={staggerItem} className="md:hidden text-center text-xs text-slate-500 dark:text-zinc-400 mt-5">
+              New to CreatorsCrew?{' '}
               <button
                 type="button"
                 tabIndex={tabIndex}
                 onClick={onSwitchToSignUp}
-                className="font-semibold text-[#A78BFA] hover:text-[#C4B5FD] cursor-pointer"
+                className="font-semibold text-[#2563EB] dark:text-[#60A5FA] cursor-pointer"
               >
                 Create an account
               </button>

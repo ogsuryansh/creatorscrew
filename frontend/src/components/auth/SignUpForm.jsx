@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   User,
@@ -130,10 +130,10 @@ export default function SignUpForm({
       >
         {/* Header */}
         <motion.div variants={staggerItem} className="mb-3.5">
-          <h2 className="text-2xl font-bold tracking-tight text-white">
+          <h2 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
             Create your account
           </h2>
-          <p className="text-xs text-zinc-400 mt-0.5">
+          <p className="text-xs text-slate-600 dark:text-zinc-400 mt-0.5">
             {isCreator
               ? 'Get paid per 1K views across short video, UGC, LinkedIn & X.'
               : 'Launch multi-format campaigns with vetted creators.'}
@@ -215,10 +215,10 @@ export default function SignUpForm({
               {/* Primary Format Pills */}
               <div className="mb-1">
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs font-medium tracking-wide text-zinc-300">
+                  <span className="text-xs font-medium tracking-wide text-slate-700 dark:text-zinc-300">
                     Primary Format Interest
                   </span>
-                  <span className="text-[10px] text-cyan-300/80 font-medium">
+                  <span className="text-[10px] text-[#2563EB] dark:text-[#60A5FA] font-medium">
                     Select 1 or more
                   </span>
                 </div>
@@ -232,13 +232,13 @@ export default function SignUpForm({
                         tabIndex={tabIndex}
                         aria-pressed={selected}
                         onClick={() => toggleFormat(fmt.id)}
-                        className={`h-8 px-2 rounded-lg text-[11px] font-semibold border transition-all duration-150 inline-flex items-center justify-center gap-1 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6] ${
+                        className={`h-8 px-2 rounded-lg text-[11px] font-semibold border transition-all duration-150 inline-flex items-center justify-center gap-1 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
                           selected
-                            ? 'bg-[#7C3AED]/20 border-[#8B5CF6] text-white shadow-[0_0_12px_rgba(139,92,246,0.28)]'
-                            : 'bg-[#1E1E24] border-white/[0.08] text-zinc-400 hover:text-zinc-200 hover:border-white/[0.16]'
+                            ? 'bg-[#2563EB] border-[#2563EB] text-white'
+                            : 'bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-950 dark:bg-[#161922] dark:border-white/[0.08] dark:text-zinc-400 dark:hover:text-zinc-200 dark:hover:border-white/[0.16]'
                         }`}
                       >
-                        {selected && <Check className="w-3 h-3 text-emerald-400 shrink-0" />}
+                        {selected && <Check className="w-3 h-3 text-white shrink-0" />}
                         <span className="truncate">{fmt.label}</span>
                       </button>
                     )
@@ -248,7 +248,7 @@ export default function SignUpForm({
                   role="alert"
                   className={`mt-1 min-h-[16px] text-[11px] font-medium transition-opacity duration-150 ${
                     errors.formats
-                      ? 'text-rose-400 opacity-100'
+                      ? 'text-rose-600 dark:text-rose-400 opacity-100'
                       : 'opacity-0 pointer-events-none select-none'
                   }`}
                 >
@@ -306,9 +306,9 @@ export default function SignUpForm({
                 tabIndex={tabIndex}
               />
 
-              <div className="mb-3.5 px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.06] flex items-center gap-2">
-                <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                <span className="text-[11px] text-zinc-400">
+              <div className="mb-3.5 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 dark:bg-white/[0.03] dark:border-white/[0.06] flex items-center gap-2">
+                <Sparkles className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA] shrink-0" />
+                <span className="text-[11px] text-slate-600 dark:text-zinc-400">
                   Distribute across Video Clips, UGC, LinkedIn &amp; X with view-verified payouts.
                 </span>
               </div>
@@ -317,7 +317,7 @@ export default function SignUpForm({
         </AnimatePresence>
 
         {serverError && (
-          <div className="mb-3 px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-300">
+          <div className="mb-3 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 dark:bg-rose-500/10 dark:border-rose-500/25 dark:text-rose-300">
             {serverError}
           </div>
         )}
@@ -328,7 +328,7 @@ export default function SignUpForm({
             type="submit"
             tabIndex={tabIndex}
             disabled={submitting}
-            className="w-full h-11 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#8B5CF6] hover:from-[#6D28D9] hover:to-[#7C3AED] text-white text-sm font-semibold shadow-[0_8px_24px_rgba(124,58,237,0.35)] hover:shadow-[0_12px_28px_rgba(139,92,246,0.45)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#121216]"
+            className="w-full h-11 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#0E1015]"
           >
             {submitting ? (
               <>
@@ -345,13 +345,13 @@ export default function SignUpForm({
         </motion.div>
 
         {/* Mobile quick switch helper */}
-        <motion.p variants={staggerItem} className="md:hidden text-center text-xs text-zinc-400 mt-4">
+        <motion.p variants={staggerItem} className="md:hidden text-center text-xs text-slate-500 dark:text-zinc-400 mt-4">
           Already have an account?{' '}
           <button
             type="button"
             tabIndex={tabIndex}
             onClick={onSwitchToSignIn}
-            className="font-semibold text-[#A78BFA] hover:text-[#C4B5FD] cursor-pointer"
+            className="font-semibold text-[#2563EB] dark:text-[#60A5FA] cursor-pointer"
           >
             Sign in
           </button>
