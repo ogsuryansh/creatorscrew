@@ -18,6 +18,9 @@ const PORT = process.env.PORT || 3001
 const rawOrigins = [
   ...(process.env.FRONTEND_URL || 'http://localhost:5173').split(','),
   ...(process.env.FRONTEND_URLS || '').split(','),
+  'https://creatorscrew.site',
+  'https://www.creatorscrew.site',
+  'https://creatorscrew.netlify.app',
   'http://localhost:5173',
   'http://localhost:4173',
 ]
