@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { ShieldCheck, Mail, Lock, ArrowRight, ArrowLeft, Loader2 } from 'lucide-react'
 import { AuthInput, validateEmail } from '../auth'

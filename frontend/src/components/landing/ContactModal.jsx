@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { X, CheckCircle2, ArrowRight, Loader2 } from 'lucide-react'
 import { RoleToggle } from '../auth'

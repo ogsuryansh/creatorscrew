@@ -1,4 +1,4 @@
-﻿function GoogleIcon() {
+function GoogleIcon() {
   return (
     <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
       <path

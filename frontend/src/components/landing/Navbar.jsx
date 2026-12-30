@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion'
 import { Menu, X, LogOut, ChevronDown, ArrowLeftRight } from 'lucide-react'
 import ThemeToggle from '../ThemeToggle'

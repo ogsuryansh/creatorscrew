@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { Film, Sparkles, ChevronLeft, ChevronRight, Check } from 'lucide-react'
 
@@ -267,11 +267,10 @@ export default function FormatsBento() {
                   aria-selected={isActive}
                   aria-label={`Show ${fmt.title}`}
                   onClick={() => goTo(idx)}
-                  className={`h-2 rounded-full transition-all duration-300 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
-                    isActive
+                  className={`h-2 rounded-full transition-all duration-300 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${isActive
                       ? 'w-7 bg-[#2563EB] dark:bg-[#3B82F6]'
                       : 'w-2 bg-slate-300 hover:bg-slate-400 dark:bg-white/20 dark:hover:bg-white/40'
-                  }`}
+                    }`}
                 />
               )
             })}

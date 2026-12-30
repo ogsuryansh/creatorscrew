@@ -3,7 +3,7 @@ import { AnimatePresence } from 'framer-motion'
 import { AuthPage } from './components/auth'
 import { AdminPage } from './components/admin'
 import { DashboardPage } from './components/dashboard'
-import LandingPage from './components/landing/LandingPage'
+import { MaskSite } from './components/mask'
 import ContactModal from './components/landing/ContactModal'
 
 function getInitialRoute() {
@@ -169,14 +169,9 @@ export default function App() {
           onOpenContact={(type = 'brand') => setContactModal(type)}
         />
       ) : (
-        <LandingPage
-          user={user}
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          onLogout={handleLogout}
+        <MaskSite
           onOpenAuth={openAuth}
           onOpenAdmin={openAdmin}
-          onOpenContact={(type = 'brand') => setContactModal(type)}
         />
       )}
       <AnimatePresence>

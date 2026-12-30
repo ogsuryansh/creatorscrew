@@ -1,4 +1,4 @@
-﻿import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowRight, Film, Sparkles, TrendingUp, Zap } from 'lucide-react'
 
 function LinkedInMiniIcon() {
