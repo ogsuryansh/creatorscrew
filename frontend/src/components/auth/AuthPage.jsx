@@ -110,18 +110,21 @@ export default function AuthPage({
     setLoadingProvider('google')
 
     try {
+      const healthUrl = apiUrl('/api/health')
       const healthRes = await apiFetch('/api/health')
-      if (healthRes.ok) {
-        const health = await healthRes.json()
-        if (!health.googleOAuth) {
-          setLoadingProvider('')
-          setAuthBanner({
-            variant: 'error',
-            title: 'Google OAuth not configured yet',
-            detail: 'Add GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET to backend/.env to activate Google login.',
-          })
-          return
-        }
+      const contentType = healthRes.headers.get('content-type') || ''
+      if (!healthRes.ok || !contentType.includes('application/json')) {
+        throw new Error(`Invalid backend response from ${healthUrl || '/api/health'}`)
+      }
+      const health = await healthRes.json()
+      if (!health.googleOAuth) {
+        setLoadingProvider('')
+        setAuthBanner({
+          variant: 'error',
+          title: 'Google OAuth not configured yet',
+          detail: 'Add GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET to the backend environment variables.',
+        })
+        return
       }
       const query = new URLSearchParams({
         role: selectedRole,
@@ -129,12 +132,12 @@ export default function AuthPage({
         origin: window.location.origin,
       }).toString()
       window.location.href = apiUrl(`/api/auth/google?${query}`)
-    } catch {
+    } catch (err) {
       setLoadingProvider('')
       setAuthBanner({
         variant: 'error',
         title: 'Backend server not reachable',
-        detail: 'Start the backend server on port 3001 to complete Google OAuth.',
+        detail: `Could not reach ${apiUrl('/api/health') || '/api/health'}. Verify your backend deployment and VITE_API_URL env variable.`,
       })
     }
   }

@@ -26,7 +26,10 @@ const rawOrigins = [
 
 const ALLOWED_ORIGINS = [...new Set(rawOrigins)]
 const FRONTEND_URL = ALLOWED_ORIGINS[0] || 'http://localhost:5173'
-const BACKEND_URL = (process.env.BACKEND_URL || `http://localhost:${PORT}`).replace(/\/$/, '')
+const BACKEND_URL = (
+  process.env.BACKEND_URL ||
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : `http://localhost:${PORT}`)
+).replace(/\/$/, '')
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || ''
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || ''
 const GOOGLE_REDIRECT_URI = process.env.GOOGLE_REDIRECT_URI || `${BACKEND_URL}/api/auth/google/callback`
@@ -78,19 +81,42 @@ app.use(
 app.use(express.json())
 app.use(cookieParser())
 
-// Connect to MongoDB when MONGODB_URI is provided
-if (process.env.MONGODB_URI) {
-  // Ensure reliable SRV lookup on Windows/networks with local DNS resolvers
-  if (process.env.MONGODB_URI.startsWith('mongodb+srv://')) {
-    dns.setServers(['8.8.8.8', '1.1.1.1'])
+// Connect to MongoDB when MONGODB_URI is provided (cached for serverless cold starts)
+async function ensureDbConnected() {
+  if (!process.env.MONGODB_URI) return false
+  if (mongoose.connection.readyState === 1) return true
+
+  if (!globalThis.__ccMongoosePromise) {
+    if (process.platform === 'win32' && process.env.MONGODB_URI.startsWith('mongodb+srv://')) {
+      try {
+        dns.setServers(['8.8.8.8', '1.1.1.1'])
+      } catch {}
+    }
+    globalThis.__ccMongoosePromise = mongoose
+      .connect(process.env.MONGODB_URI)
+      .then(() => {
+        console.log('🍃 Connected to MongoDB')
+        return true
+      })
+      .catch((err) => {
+        console.error('❌ MongoDB connection error:', err.message)
+        globalThis.__ccMongoosePromise = null
+        return false
+      })
   }
-  mongoose
-    .connect(process.env.MONGODB_URI)
-    .then(() => console.log('🍃 Connected to MongoDB'))
-    .catch((err) => console.error('❌ MongoDB connection error:', err.message))
+  return globalThis.__ccMongoosePromise
+}
+
+if (process.env.MONGODB_URI) {
+  ensureDbConnected()
 } else {
   console.warn('⚠️  MONGODB_URI not set in .env — using in-memory fallback store.')
 }
+
+app.use('/api', async (req, res, next) => {
+  await ensureDbConnected()
+  next()
+})
 
 const isDbConnected = () => mongoose.connection.readyState === 1
 
@@ -1016,6 +1042,18 @@ app.get('/api/health', (req, res) =>
   })
 )
 
-app.listen(PORT, () => {
-  console.log(`🚀 CreatorsCrew backend running on ${BACKEND_URL}`)
+app.get('/', (req, res) => {
+  res.json({
+    ok: true,
+    service: 'CreatorsCrew API',
+    health: '/api/health',
+  })
 })
+
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`🚀 CreatorsCrew backend running on ${BACKEND_URL}`)
+  })
+}
+
+export default app
