@@ -356,6 +356,19 @@ app.patch('/api/auth/role', requireUser, async (req, res) => {
 })
 
 // ── GOOGLE OAUTH 2.0 ────────────────────────────────────────────
+function resolveGoogleRedirectUri(req) {
+  const host = String(req.get('x-forwarded-host') || req.get('host') || '').trim()
+  const isLocalHost = !host || host.includes('localhost') || host.includes('127.0.0.1')
+  const envUri = (process.env.GOOGLE_REDIRECT_URI || '').trim()
+
+  if (!isLocalHost && (!envUri || envUri.includes('localhost') || envUri.includes('127.0.0.1'))) {
+    const proto = String(req.get('x-forwarded-proto') || 'https').split(',')[0].trim()
+    return `${proto}://${host}/api/auth/google/callback`
+  }
+
+  return GOOGLE_REDIRECT_URI
+}
+
 app.get('/api/auth/google', (req, res) => {
   if (!oauth2Client) {
     return res.redirect(`${FRONTEND_URL}/auth?google=error&reason=oauth_not_configured`)
@@ -365,13 +378,15 @@ app.get('/api/auth/google', (req, res) => {
   const mode = req.query.mode === 'signup' ? 'signup' : 'signin'
   const requestedOrigin = String(req.query.origin || '').trim().replace(/\/+$/, '')
   const origin = requestedOrigin && isAllowedOrigin(requestedOrigin) ? requestedOrigin : FRONTEND_URL
+  const redirectUri = resolveGoogleRedirectUri(req)
 
-  const state = jwt.sign({ role, mode, origin }, JWT_SECRET, { expiresIn: '10m' })
+  const state = jwt.sign({ role, mode, origin, redirectUri }, JWT_SECRET, { expiresIn: '10m' })
 
   const authUrl = oauth2Client.generateAuthUrl({
     access_type: 'offline',
     scope: ['openid', 'email', 'profile'],
     prompt: 'select_account',
+    redirect_uri: redirectUri,
     state,
   })
 
@@ -401,8 +416,12 @@ async function handleGoogleCallback(req, res) {
       parsedState.origin && isAllowedOrigin(parsedState.origin)
         ? parsedState.origin.replace(/\/+$/, '')
         : FRONTEND_URL
+    const redirectUri = parsedState.redirectUri || resolveGoogleRedirectUri(req)
 
-    const { tokens } = await oauth2Client.getToken(String(code))
+    const { tokens } = await oauth2Client.getToken({
+      code: String(code),
+      redirect_uri: redirectUri,
+    })
     const ticket = await oauth2Client.verifyIdToken({
       idToken: tokens.id_token,
       audience: GOOGLE_CLIENT_ID,
