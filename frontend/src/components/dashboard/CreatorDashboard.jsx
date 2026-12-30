@@ -1,8 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { apiFetch } from '../../lib/api'
 import {
-  Sparkles,
   Search,
   ExternalLink,
   CheckCircle2,
@@ -18,7 +16,7 @@ import {
   MessageSquare,
   Share2,
 } from 'lucide-react'
-import { FORMAT_OPTIONS } from '../auth'
+import { apiFetch } from '../../lib/api'
 
 const FORMAT_LABELS = {
   video_clips: 'Video Clips',
@@ -26,6 +24,13 @@ const FORMAT_LABELS = {
   linkedin: 'LinkedIn',
   x: 'X',
 }
+
+const FORMAT_OPTIONS = [
+  { id: 'video_clips', label: 'Video Clips' },
+  { id: 'ugc', label: 'UGC' },
+  { id: 'linkedin', label: 'LinkedIn' },
+  { id: 'x', label: 'X' },
+]
 
 export default function CreatorDashboard({ user }) {
   const [campaigns, setCampaigns] = useState([])
@@ -113,153 +118,138 @@ export default function CreatorDashboard({ user }) {
     return matchesFormat && matchesSearch
   })
 
+  const approvedClips = clips.filter((c) => c.status === 'approved')
+  const verifiedViews = approvedClips.reduce((sum, c) => sum + Number(c.views || 0), 0)
+  const estEarnings = approvedClips.reduce((sum, c) => sum + Number(c.estimatedPayout || 0), 0)
+
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-28 pb-20">
-      {/* Toast Notification */}
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="mb-6 px-4 py-3 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-xs font-medium text-emerald-700 dark:text-emerald-300 flex items-center gap-2"
-          >
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>{toast}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
+    <>
+      {/* Editorial Hero & Metric Ledger */}
+      <section className="dash-hero">
+        <AnimatePresence>
+          {toast && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="dash-toast"
+            >
+              <CheckCircle2 size={15} />
+              <span>{toast}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-      {/* Workspace Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
-        <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#2563EB]/15 border border-[#3B82F6]/30 text-[11px] font-semibold text-[#2563EB] dark:text-[#93C5FD] mb-3">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Creator / Clipper Workspace</span>
+        <div className="dash-hero-top">
+          <div>
+            <small>Creator / Clipper Workspace</small>
+            <h1>
+              Welcome back, <em>{user.name || user.email.split('@')[0]}.</em>
+            </h1>
+            <p>
+              Browse admin-approved brand bounties, pick your format, publish content natively,
+              and submit live URLs for verified CPM payouts.
+            </p>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white">
-            Welcome back, {user.name || user.email.split('@')[0]}
-          </h1>
-          <p className="text-sm text-slate-600 dark:text-zinc-400 mt-1.5 max-w-xl">
-            Browse admin-approved brand bounties, pick your format, publish your content, and submit live links for verified CPM payouts.
-          </p>
+
+          <div className="dash-hero-actions">
+            <button type="button" className="btn-ghost" onClick={loadWorkspace}>
+              <RefreshCw
+                size={13}
+                style={{
+                  display: 'inline',
+                  marginRight: 6,
+                  animation: loading ? 'spin 1s linear infinite' : undefined,
+                }}
+              />
+              Refresh feed
+            </button>
+          </div>
         </div>
 
-        <button
-          type="button"
-          onClick={loadWorkspace}
-          className="h-10 px-4 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 dark:bg-[#0E1015] dark:hover:bg-[#1A1A22] dark:border-white/[0.08] text-xs font-semibold text-slate-800 dark:text-zinc-200 inline-flex items-center gap-2 self-start cursor-pointer"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          <span>Refresh feed</span>
-        </button>
-      </div>
+        <div className="dash-metrics">
+          <div className="dash-metric">
+            <small>Available Campaigns</small>
+            <strong>{campaigns.length}</strong>
+          </div>
+          <div className="dash-metric">
+            <small>My Submitted Clips</small>
+            <strong>{clips.length}</strong>
+          </div>
+          <div className="dash-metric">
+            <small>Verified Views</small>
+            <strong className="accent">{verifiedViews.toLocaleString()}</strong>
+          </div>
+          <div className="dash-metric">
+            <small>Est. Earnings</small>
+            <strong className="earn">${estEarnings.toFixed(2)}</strong>
+          </div>
+        </div>
+      </section>
 
-      {/* KPI Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-10">
-        <div className="rounded-2xl bg-white border border-slate-200 shadow-xs dark:bg-[#0E1015] dark:border-white/[0.08] dark:shadow-none p-5">
-          <p className="text-xs text-slate-600 dark:text-zinc-400 mb-1">Available Campaigns</p>
-          <p className="text-3xl font-extrabold text-slate-950 dark:text-white">{campaigns.length}</p>
-        </div>
-        <div className="rounded-2xl bg-white border border-slate-200 shadow-xs dark:bg-[#0E1015] dark:border-white/[0.08] dark:shadow-none p-5">
-          <p className="text-xs text-slate-600 dark:text-zinc-400 mb-1">My Submitted Clips</p>
-          <p className="text-3xl font-extrabold text-slate-950 dark:text-white">{clips.length}</p>
-        </div>
-        <div className="rounded-2xl bg-white border border-slate-200 shadow-xs dark:bg-[#0E1015] dark:border-white/[0.08] dark:shadow-none p-5">
-          <p className="text-xs text-slate-600 dark:text-zinc-400 mb-1">Verified Views</p>
-          <p className="text-3xl font-extrabold text-[#2563EB] dark:text-[#60A5FA]">
-            {clips
-              .filter((c) => c.status === 'approved')
-              .reduce((sum, c) => sum + Number(c.views || 0), 0)
-              .toLocaleString()}
-          </p>
-        </div>
-        <div className="rounded-2xl bg-white border border-slate-200 shadow-xs dark:bg-[#0E1015] dark:border-white/[0.08] dark:shadow-none p-5">
-          <p className="text-xs text-slate-600 dark:text-zinc-400 mb-1">Est. Earnings</p>
-          <p className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
-            $
-            {clips
-              .filter((c) => c.status === 'approved')
-              .reduce((sum, c) => sum + Number(c.estimatedPayout || 0), 0)
-              .toFixed(2)}
-          </p>
-        </div>
-      </div>
+      {/* Available Campaigns */}
+      <section id="available-campaigns" className="dark">
+        <div className="dash-bar">
+          <div>
+            <small>Active Bounties</small>
+            <h2>Available campaigns.</h2>
+          </div>
 
-      {/* Available Campaigns Section */}
-      <section id="available-campaigns" className="mb-14">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
-          <h2 className="text-xl font-bold text-slate-950 dark:text-white">Available Campaigns</h2>
-
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="flex flex-wrap gap-1.5">
-              {[{ id: 'all', label: 'All Formats' }, ...FORMAT_OPTIONS].map((f) => {
-                const active = formatFilter === f.id
-                return (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => setFormatFilter(f.id)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-[#2563EB] border-[#2563EB] text-white'
-                        : 'bg-[#0E1015] border-white/[0.08] text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200'
-                    }`}
-                  >
-                    {f.label}
-                  </button>
-                )
-              })}
+          <div className="dash-controls">
+            <div className="dash-pills">
+              {[{ id: 'all', label: 'All Formats' }, ...FORMAT_OPTIONS].map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  aria-pressed={formatFilter === f.id}
+                  onClick={() => setFormatFilter(f.id)}
+                >
+                  {f.label}
+                </button>
+              ))}
             </div>
 
-            <div className="relative sm:w-56">
-              <Search className="w-3.5 h-3.5 text-slate-500 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+            <div className="dash-search">
+              <Search size={14} />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search campaigns..."
-                className="w-full h-9 pl-8 pr-3 rounded-xl bg-white border border-slate-200 shadow-xs dark:bg-[#0E1015] dark:border-white/[0.08] dark:shadow-none text-xs text-slate-950 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-[#3B82F6]"
               />
             </div>
           </div>
         </div>
 
         {loading ? (
-          <div className="rounded-2xl bg-white border border-slate-200 shadow-xs dark:bg-[#0E1015] dark:border-white/[0.08] dark:shadow-none p-12 flex justify-center">
-            <Loader2 className="w-5 h-5 animate-spin text-[#3B82F6]" />
+          <div className="dash-empty">
+            <Loader2 size={22} className="animate-spin" style={{ margin: '0 auto', color: '#c8eaff' }} />
           </div>
         ) : filteredCampaigns.length === 0 ? (
-          <div className="rounded-2xl bg-white border border-slate-200 shadow-xs dark:bg-[#0E1015] dark:border-white/[0.08] dark:shadow-none p-10 text-center">
-            <p className="text-sm font-semibold text-slate-800 dark:text-zinc-200 mb-1">
-              No live campaigns available yet
-            </p>
-            <p className="text-xs text-slate-500 dark:text-zinc-500 max-w-md mx-auto">
+          <div className="dash-empty">
+            <strong>No live campaigns available yet</strong>
+            <p>
               Campaigns launched by companies appear here as soon as an admin approves them.
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="dash-grid">
             {filteredCampaigns.map((c) => (
-              <div
-                key={c.id}
-                className="rounded-2xl bg-white border border-slate-200 shadow-xs dark:bg-[#0E1015] dark:border-white/[0.08] dark:shadow-none hover:border-[#3B82F6]/40 p-6 flex flex-col justify-between transition-colors"
-              >
+              <article key={c.id} className="dash-card">
                 <div>
-                  <div className="flex items-start justify-between gap-3 mb-3">
+                  <div className="dash-card-head">
                     <div>
-                      <p className="text-[11px] font-mono uppercase tracking-wider text-slate-600 dark:text-zinc-400">
-                        {c.companyName}
-                      </p>
-                      <h3 className="text-lg font-bold text-slate-950 dark:text-white mt-0.5">{c.title}</h3>
+                      <small>{c.companyName}</small>
+                      <h3>{c.title}</h3>
                     </div>
-                    <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
+                    <span className="dash-cpm">
                       ${Number(c.cpmRate || 3.5).toFixed(2)} / 1K
                     </span>
                   </div>
 
-                  <p className="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed mb-4">
-                    {c.brief || 'Create high-retention clips or native posts matching brand guidelines.'}
+                  <p className="dash-brief">
+                    {c.brief ||
+                      'Create high-retention clips or native posts matching brand guidelines.'}
                   </p>
 
                   {c.sourceVideoUrl && (
@@ -267,45 +257,41 @@ export default function CreatorDashboard({ user }) {
                       href={c.sourceVideoUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="mb-4 px-3 py-2.5 rounded-xl bg-blue-50/70 hover:bg-blue-100/70 dark:bg-[#181820] dark:hover:bg-[#1E1E28] border border-[#3B82F6]/25 flex items-center justify-between gap-2 text-xs font-medium text-[#2563EB] dark:text-[#93C5FD] transition-colors"
+                      className="dash-source"
                     >
-                      <span className="inline-flex items-center gap-2 min-w-0">
-                        <Video className="w-4 h-4 text-[#3B82F6] shrink-0" />
-                        <span className="truncate">Source Video / Raw Footage</span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                        <Video size={14} />
+                        <span>Source Video / Raw Footage</span>
                       </span>
-                      <span className="inline-flex items-center gap-1 text-[11px] text-slate-700 dark:text-zinc-300 shrink-0">
-                        <span>Open</span>
-                        <ExternalLink className="w-3 h-3" />
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                        Open <ExternalLink size={12} />
                       </span>
                     </a>
                   )}
 
-                  <div className="flex flex-wrap gap-1.5 mb-5">
+                  <div className="dash-tags">
                     {(c.formats || []).map((f) => (
-                      <span
-                        key={f}
-                        className="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 dark:bg-[#161922] dark:border-white/[0.07] text-[11px] font-medium text-slate-700 dark:text-zinc-300"
-                      >
+                      <span key={f} className="dash-tag">
                         {FORMAT_LABELS[f] || f}
                       </span>
                     ))}
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-slate-200 dark:border-white/[0.06] flex items-center justify-between gap-3">
-                  <span className="text-xs text-slate-600 dark:text-zinc-400">
-                    Pool: <strong className="text-slate-950 dark:text-white">${Number(c.budget || 2500).toLocaleString()}</strong>
+                <div className="dash-card-foot">
+                  <span className="dash-pool">
+                    Pool: <strong>${Number(c.budget || 2500).toLocaleString()}</strong>
                   </span>
                   <button
                     type="button"
+                    className="btn"
                     onClick={() => openSubmitModal(c)}
-                    className="h-9 px-4 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
-                    <Send className="w-3.5 h-3.5" />
+                    <Send size={14} />
                     <span>Submit Clip</span>
                   </button>
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         )}
@@ -313,31 +299,36 @@ export default function CreatorDashboard({ user }) {
 
       {/* My Submitted Clips */}
       <section id="my-clips">
-        <h2 className="text-xl font-bold text-slate-950 dark:text-white mb-4">My Submitted Clips ({clips.length})</h2>
+        <div className="dash-bar">
+          <div>
+            <small>Submission Ledger</small>
+            <h2>My submitted clips ({clips.length}).</h2>
+          </div>
+        </div>
+
         {clips.length === 0 ? (
-          <div className="rounded-2xl bg-white border border-slate-200 shadow-xs dark:bg-[#0E1015] dark:border-white/[0.08] dark:shadow-none p-6 text-xs text-slate-500 dark:text-zinc-500">
-            You haven&apos;t submitted any clips yet. Pick an available campaign above to get started.
+          <div className="dash-empty">
+            <strong>No clips submitted yet</strong>
+            <p>Pick an available campaign above to publish and submit your first entry.</p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="dash-rows">
             {clips.map((cl) => {
               const views = Number(cl.views || 0)
               const likes = Number(cl.likes || 0)
               const comments = Number(cl.comments || 0)
               const shares = Number(cl.shares || 0)
               const payout = Number(cl.estimatedPayout || 0)
-              const engRate = views > 0 ? (((likes + comments + shares) / views) * 100).toFixed(1) : '0.0'
+              const engRate =
+                views > 0 ? (((likes + comments + shares) / views) * 100).toFixed(1) : '0.0'
 
               return (
-                <div
-                  key={cl.id}
-                  className="rounded-2xl bg-white border border-slate-200 shadow-xs dark:bg-[#0E1015] dark:border-white/[0.08] dark:shadow-none p-4 sm:p-5 space-y-3"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 mb-1">
-                        <span className="text-sm font-bold text-slate-950 dark:text-white">{cl.campaignTitle}</span>
-                        <span className="px-2 py-0.5 rounded-md bg-[#161922] text-[10px] font-medium text-slate-700 dark:text-zinc-300">
+                <div key={cl.id} className="dash-row">
+                  <div className="dash-row-top">
+                    <div>
+                      <div className="dash-row-title">
+                        <strong>{cl.campaignTitle}</strong>
+                        <span className="dash-tag">
                           {FORMAT_LABELS[cl.format] || cl.format}
                         </span>
                       </div>
@@ -345,70 +336,54 @@ export default function CreatorDashboard({ user }) {
                         href={cl.postUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-xs text-[#2563EB] dark:text-[#60A5FA] hover:underline truncate max-w-md"
+                        className="dash-link"
                       >
-                        <span className="truncate">{cl.postUrl}</span>
-                        <ExternalLink className="w-3 h-3 shrink-0" />
+                        <span>{cl.postUrl}</span>
+                        <ExternalLink size={12} />
                       </a>
                     </div>
 
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold capitalize border self-start sm:self-center ${
-                        cl.status === 'approved'
-                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                          : cl.status === 'rejected'
-                          ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'
-                          : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
-                      }`}
-                    >
+                    <span className={`dash-status ${cl.status || 'submitted'}`}>
                       {cl.status === 'approved' ? (
-                        <CheckCircle2 className="w-3 h-3" />
+                        <CheckCircle2 size={12} />
                       ) : cl.status === 'rejected' ? (
-                        <XCircle className="w-3 h-3" />
+                        <XCircle size={12} />
                       ) : (
-                        <Clock className="w-3 h-3" />
+                        <Clock size={12} />
                       )}
                       {cl.status}
                     </span>
                   </div>
 
                   {cl.status === 'approved' && (
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-3 border-t border-slate-200 dark:border-white/[0.06]">
-                      <div className="rounded-xl bg-slate-50 border border-slate-200 dark:bg-[#0C0C10] dark:border-slate-200 dark:border-white/[0.06] px-3 py-2">
-                        <p className="text-[10px] font-mono uppercase text-slate-500 dark:text-zinc-500 flex items-center gap-1">
-                          <Eye className="w-3 h-3 text-[#2563EB] dark:text-[#60A5FA]" />
-                          Views
-                        </p>
-                        <p className="text-sm font-bold text-slate-950 dark:text-white mt-0.5">{views.toLocaleString()}</p>
+                    <div className="dash-stats-strip">
+                      <div className="dash-stat-cell">
+                        <small>
+                          <Eye size={11} /> Views
+                        </small>
+                        <strong>{views.toLocaleString()}</strong>
                       </div>
-                      <div className="rounded-xl bg-slate-50 border border-slate-200 dark:bg-[#0C0C10] dark:border-slate-200 dark:border-white/[0.06] px-3 py-2">
-                        <p className="text-[10px] font-mono uppercase text-slate-500 dark:text-zinc-500 flex items-center gap-1">
-                          <Heart className="w-3 h-3 text-rose-600 dark:text-rose-400" />
-                          Likes
-                        </p>
-                        <p className="text-sm font-bold text-slate-950 dark:text-white mt-0.5">{likes.toLocaleString()}</p>
+                      <div className="dash-stat-cell">
+                        <small>
+                          <Heart size={11} /> Likes
+                        </small>
+                        <strong>{likes.toLocaleString()}</strong>
                       </div>
-                      <div className="rounded-xl bg-slate-50 border border-slate-200 dark:bg-[#0C0C10] dark:border-slate-200 dark:border-white/[0.06] px-3 py-2">
-                        <p className="text-[10px] font-mono uppercase text-slate-500 dark:text-zinc-500 flex items-center gap-1">
-                          <MessageSquare className="w-3 h-3 text-[#2563EB] dark:text-[#60A5FA]" />
-                          Comments
-                        </p>
-                        <p className="text-sm font-bold text-slate-950 dark:text-white mt-0.5">{comments.toLocaleString()}</p>
+                      <div className="dash-stat-cell">
+                        <small>
+                          <MessageSquare size={11} /> Comments
+                        </small>
+                        <strong>{comments.toLocaleString()}</strong>
                       </div>
-                      <div className="rounded-xl bg-slate-50 border border-slate-200 dark:bg-[#0C0C10] dark:border-slate-200 dark:border-white/[0.06] px-3 py-2">
-                        <p className="text-[10px] font-mono uppercase text-slate-500 dark:text-zinc-500 flex items-center gap-1">
-                          <Share2 className="w-3 h-3 text-amber-600 dark:text-amber-400" />
-                          Eng. Rate
-                        </p>
-                        <p className="text-sm font-bold text-slate-950 dark:text-white mt-0.5">{engRate}%</p>
+                      <div className="dash-stat-cell">
+                        <small>
+                          <Share2 size={11} /> Eng. Rate
+                        </small>
+                        <strong>{engRate}%</strong>
                       </div>
-                      <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 px-3 py-2">
-                        <p className="text-[10px] font-mono uppercase text-emerald-700 dark:text-emerald-300/80">
-                          Est. Earned
-                        </p>
-                        <p className="text-sm font-extrabold text-emerald-700 dark:text-emerald-300 mt-0.5">
-                          ${payout.toFixed(2)}
-                        </p>
+                      <div className="dash-stat-cell payout">
+                        <small>Est. Earned</small>
+                        <strong>${payout.toFixed(2)}</strong>
                       </div>
                     </div>
                   )}
@@ -423,55 +398,49 @@ export default function CreatorDashboard({ user }) {
       <AnimatePresence>
         {activeCampaign && (
           <div
-            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
+            className="dash-modal-backdrop"
             onClick={(e) => e.target === e.currentTarget && setActiveCampaign(null)}
           >
             <motion.div
               initial={{ opacity: 0, y: 16, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12, scale: 0.98 }}
-              className="relative w-full max-w-md rounded-3xl bg-white border border-slate-200 dark:bg-[#0E1015] dark:border-white/[0.1] p-6 sm:p-7 shadow-[0_30px_90px_rgba(0,0,0,0.85)]"
+              className="dash-modal"
             >
               <button
                 type="button"
-                onClick={() => setActiveCampaign(null)}
+                className="dash-modal-close"
                 aria-label="Close"
-                className="absolute top-5 right-5 w-8 h-8 rounded-full flex items-center justify-center text-slate-600 dark:text-zinc-400 hover:text-slate-950 dark:text-white hover:bg-white/[0.06] cursor-pointer"
+                onClick={() => setActiveCampaign(null)}
               >
-                <X className="w-4 h-4" />
+                <X size={16} />
               </button>
 
-              <p className="text-[11px] font-mono uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA] mb-1">
-                {activeCampaign.companyName}
-              </p>
-              <h3 className="text-xl font-bold text-slate-950 dark:text-white mb-4">
-                Submit to {activeCampaign.title}
-              </h3>
+              <small>{activeCampaign.companyName}</small>
+              <h3>Submit to {activeCampaign.title}</h3>
 
               {activeCampaign.sourceVideoUrl && (
                 <a
                   href={activeCampaign.sourceVideoUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="mb-4 px-3 py-2 rounded-xl bg-blue-50/70 hover:bg-blue-100/70 dark:bg-[#181820] dark:hover:bg-[#1E1E28] border border-white/[0.08] flex items-center justify-between gap-2 text-xs text-[#2563EB] dark:text-[#93C5FD]"
+                  className="dash-source"
+                  style={{ marginBottom: 18, marginTop: 0 }}
                 >
-                  <span className="inline-flex items-center gap-2">
-                    <Video className="w-3.5 h-3.5 text-[#3B82F6]" />
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <Video size={14} />
                     <span>Open Source Video</span>
                   </span>
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <ExternalLink size={12} />
                 </a>
               )}
 
-              <form onSubmit={handleClipSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
-                    Format
-                  </label>
+              <form onSubmit={handleClipSubmit} className="dash-modal-form">
+                <label>
+                  Format
                   <select
                     value={clipForm.format}
                     onChange={(e) => setClipForm((f) => ({ ...f, format: e.target.value }))}
-                    className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 dark:bg-[#161922] dark:border-white/[0.08] text-sm text-slate-950 dark:text-white focus:outline-none focus:border-[#3B82F6]"
                   >
                     {FORMAT_OPTIONS.map((opt) => (
                       <option key={opt.id} value={opt.id}>
@@ -479,49 +448,39 @@ export default function CreatorDashboard({ user }) {
                       </option>
                     ))}
                   </select>
-                </div>
+                </label>
 
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
-                    Published Post / Clip URL
-                  </label>
+                <label>
+                  Published Post / Clip URL
                   <input
                     type="url"
                     required
                     value={clipForm.postUrl}
                     onChange={(e) => setClipForm((f) => ({ ...f, postUrl: e.target.value }))}
                     placeholder="https://instagram.com/reel/..."
-                    className="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 dark:bg-[#161922] dark:border-white/[0.08] text-sm text-slate-950 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-[#3B82F6]"
                   />
-                </div>
+                </label>
 
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
-                    Notes (optional)
-                  </label>
+                <label>
+                  Notes (optional)
                   <textarea
                     rows={2}
                     value={clipForm.notes}
                     onChange={(e) => setClipForm((f) => ({ ...f, notes: e.target.value }))}
                     placeholder="Hook style, handle, or context..."
-                    className="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 dark:bg-[#161922] dark:border-white/[0.08] text-sm text-slate-950 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-[#3B82F6]"
                   />
-                </div>
+                </label>
 
-                {submitError && <p className="text-xs text-rose-600 dark:text-rose-400">{submitError}</p>}
+                {submitError && <p className="dash-error">{submitError}</p>}
 
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full h-11 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-                >
-                  {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Submit entry'}
+                <button type="submit" className="btn" disabled={submitting}>
+                  {submitting ? 'Submitting…' : 'Submit entry →'}
                 </button>
               </form>
             </motion.div>
           </div>
         )}
       </AnimatePresence>
-    </div>
+    </>
   )
 }

@@ -1,8 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { apiFetch } from '../../lib/api'
 import {
-  Building2,
   Plus,
   Check,
   X,
@@ -20,7 +18,14 @@ import {
   Share2,
   SlidersHorizontal,
 } from 'lucide-react'
-import { FORMAT_OPTIONS } from '../auth'
+import { apiFetch } from '../../lib/api'
+
+const FORMAT_OPTIONS = [
+  { id: 'video_clips', label: 'Video Clips' },
+  { id: 'ugc', label: 'UGC' },
+  { id: 'linkedin', label: 'LinkedIn' },
+  { id: 'x', label: 'X' },
+]
 
 const FORMAT_LABELS = {
   video_clips: 'Video Clips',
@@ -37,7 +42,7 @@ export default function BrandDashboard({ user, launchModalOpen, onSetLaunchModal
   const [error, setError] = useState('')
   const [toast, setToast] = useState('')
   const [editingClipId, setEditingClipId] = useState(null)
-  const [statsForm, setStatsForm] = useState({ views: '0', likes: '0', comments: '0', shares: '0' })
+  const [statsForm, setStatsForm] = useState({ views: '', likes: '', comments: '', shares: '' })
 
   const [form, setForm] = useState({
     title: '',
@@ -135,9 +140,7 @@ export default function BrandDashboard({ user, launchModalOpen, onSetLaunchModal
     })
     if (res.ok) {
       const data = await res.json()
-      setClips((prev) =>
-        prev.map((cl) => (cl.id === clipId ? data.clip : cl))
-      )
+      setClips((prev) => prev.map((cl) => (cl.id === clipId ? data.clip : cl)))
     }
   }
 
@@ -188,192 +191,167 @@ export default function BrandDashboard({ user, launchModalOpen, onSetLaunchModal
   )
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-28 pb-20">
-      {/* Toast */}
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="mb-6 px-4 py-3 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-xs font-medium text-emerald-700 dark:text-emerald-300 flex items-center gap-2"
-          >
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>{toast}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
+    <>
+      {/* Editorial Hero & Metric Ledger */}
+      <section className="dash-hero">
+        <AnimatePresence>
+          {toast && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="dash-toast"
+            >
+              <CheckCircle2 size={15} />
+              <span>{toast}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-      {/* Workspace Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
-        <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-[11px] font-semibold text-[#2563EB] dark:text-[#60A5FA] mb-3">
-            <Building2 className="w-3.5 h-3.5" />
-            <span>Company / Brand Workspace</span>
+        <div className="dash-hero-top">
+          <div>
+            <small>Company / Brand Workspace</small>
+            <h1>
+              {user.companyName || user.name || 'Brand'} <em>campaigns.</em>
+            </h1>
+            <p>
+              Launch multi-format clipping sprints, track admin approval status, and review
+              creator submissions in one place.
+            </p>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white">
-            {user.companyName || user.name || 'Brand'} Campaigns
-          </h1>
-          <p className="text-sm text-slate-600 dark:text-zinc-400 mt-1.5 max-w-xl">
-            Launch multi-format clipping campaigns, track approval status, and review creator submissions in one place.
-          </p>
+
+          <div className="dash-hero-actions">
+            <button type="button" className="btn-ghost" onClick={loadWorkspace}>
+              <RefreshCw size={13} style={{ display: 'inline', marginRight: 6 }} />
+              Refresh
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => onSetLaunchModalOpen(true)}
+            >
+              <Plus size={15} />
+              <span>Launch Campaign</span>
+            </button>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2.5 self-start">
-          <button
-            type="button"
-            onClick={loadWorkspace}
-            className="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 dark:bg-[#0E1015] dark:hover:bg-[#1A1A22] dark:border-white/[0.08] text-xs font-semibold text-slate-800 dark:text-zinc-200 inline-flex items-center gap-2 cursor-pointer"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
+        <div className="dash-metrics">
+          <div className="dash-metric">
+            <small>Launched Campaigns</small>
+            <strong>{campaigns.length}</strong>
+          </div>
+          <div className="dash-metric">
+            <small>Live (Approved)</small>
+            <strong className="earn">
+              {campaigns.filter((c) => c.status === 'approved').length}
+            </strong>
+          </div>
+          <div className="dash-metric">
+            <small>Verified Views</small>
+            <strong className="accent">
+              {totalVerifiedViews >= 1000
+                ? `${(totalVerifiedViews / 1000).toFixed(1)}K`
+                : totalVerifiedViews.toLocaleString()}
+            </strong>
+          </div>
+          <div className="dash-metric">
+            <small>Pool / Est. Payout</small>
+            <strong>
+              ${totalBudget.toLocaleString()}
+              <sub>(${totalEstimatedPayout.toFixed(2)} accrued)</sub>
+            </strong>
+          </div>
+        </div>
+      </section>
 
-          <button
-            type="button"
-            onClick={() => onSetLaunchModalOpen(true)}
-            className="h-10 px-5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold shadow-[0_8px_24px_rgba(37,99,235,0.35)] inline-flex items-center gap-2 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Launch Campaign</span>
-          </button>
-        </div>
-      </div>
-
-      {/* KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
-        <div className="rounded-2xl bg-white border border-slate-200 shadow-xs dark:bg-[#0E1015] dark:border-white/[0.08] dark:shadow-none p-5">
-          <p className="text-xs text-slate-600 dark:text-zinc-400 mb-1">Launched Campaigns</p>
-          <p className="text-3xl font-extrabold text-slate-950 dark:text-white">{campaigns.length}</p>
-        </div>
-        <div className="rounded-2xl bg-white border border-slate-200 shadow-xs dark:bg-[#0E1015] dark:border-white/[0.08] dark:shadow-none p-5">
-          <p className="text-xs text-slate-600 dark:text-zinc-400 mb-1">Live (Approved)</p>
-          <p className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
-            {campaigns.filter((c) => c.status === 'approved').length}
-          </p>
-        </div>
-        <div className="rounded-2xl bg-white border border-slate-200 shadow-xs dark:bg-[#0E1015] dark:border-white/[0.08] dark:shadow-none p-5">
-          <p className="text-xs text-slate-600 dark:text-zinc-400 mb-1">Verified Views</p>
-          <p className="text-3xl font-extrabold text-[#2563EB] dark:text-[#60A5FA]">
-            {totalVerifiedViews >= 1000
-              ? `${(totalVerifiedViews / 1000).toFixed(1)}K`
-              : totalVerifiedViews.toLocaleString()}
-          </p>
-        </div>
-        <div className="rounded-2xl bg-white border border-slate-200 shadow-xs dark:bg-[#0E1015] dark:border-white/[0.08] dark:shadow-none p-5">
-          <p className="text-xs text-slate-600 dark:text-zinc-400 mb-1">Pool / Est. Payout</p>
-          <p className="text-2xl font-extrabold text-slate-950 dark:text-white">
-            ${totalBudget.toLocaleString()}
-            <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 ml-1.5">
-              (${totalEstimatedPayout.toFixed(2)} accrued)
-            </span>
-          </p>
-        </div>
-      </div>
-
-      {/* My Campaigns */}
-      <section id="my-campaigns" className="mb-14">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-bold text-slate-950 dark:text-white">Your Campaigns</h2>
+      {/* Your Campaigns */}
+      <section id="my-campaigns" className="dark">
+        <div className="dash-bar">
+          <div>
+            <small>Campaign Directory</small>
+            <h2>Your campaigns.</h2>
+          </div>
         </div>
 
         {loading ? (
-          <div className="rounded-2xl bg-white border border-slate-200 shadow-xs dark:bg-[#0E1015] dark:border-white/[0.08] dark:shadow-none p-12 flex justify-center">
-            <Loader2 className="w-5 h-5 animate-spin text-[#3B82F6]" />
+          <div className="dash-empty">
+            <Loader2 size={22} className="animate-spin" style={{ margin: '0 auto', color: '#c8eaff' }} />
           </div>
         ) : campaigns.length === 0 ? (
-          <div className="rounded-2xl bg-white border border-slate-200 shadow-xs dark:bg-[#0E1015] dark:border-white/[0.08] dark:shadow-none p-10 text-center">
-            <p className="text-sm font-semibold text-slate-800 dark:text-zinc-200 mb-1">
-              You haven&apos;t launched a campaign yet
-            </p>
-            <p className="text-xs text-slate-500 dark:text-zinc-500 max-w-md mx-auto mb-5">
-              Set your formats, CPM rate, and budget pool. Once approved by an admin, clippers can immediately start creating and submitting posts.
+          <div className="dash-empty">
+            <strong>You haven&apos;t launched a campaign yet</strong>
+            <p>
+              Set your formats, CPM rate, and budget pool. Once approved by an admin, clippers
+              can immediately start creating and submitting posts.
             </p>
             <button
               type="button"
+              className="btn"
               onClick={() => onSetLaunchModalOpen(true)}
-              className="px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
+              <Plus size={15} />
               <span>Launch your first campaign</span>
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3">
+          <div className="dash-rows">
             {campaigns.map((c) => {
               const clipCount = clips.filter((cl) => cl.campaignId === c.id).length
               return (
-                <div
-                  key={c.id}
-                  className="rounded-2xl bg-white border border-slate-200 shadow-xs dark:bg-[#0E1015] dark:border-white/[0.08] dark:shadow-none p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
-                >
-                  <div className="space-y-1.5 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <h3 className="text-base font-bold text-slate-950 dark:text-white">{c.title}</h3>
-                      <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold capitalize border ${
-                          c.status === 'approved'
-                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                            : c.status === 'disapproved'
-                            ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'
-                            : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
-                        }`}
-                      >
-                        {c.status === 'approved' ? (
-                          <CheckCircle2 className="w-3 h-3" />
-                        ) : c.status === 'disapproved' ? (
-                          <XCircle className="w-3 h-3" />
-                        ) : (
-                          <Clock className="w-3 h-3" />
-                        )}
-                        {c.status === 'pending' ? 'Pending Admin Approval' : c.status}
-                      </span>
-                    </div>
-
-                    <p className="text-xs text-slate-600 dark:text-zinc-400">
-                      ${Number(c.cpmRate || 3.5).toFixed(2)} / 1K views · $
-                      {Number(c.budget || 2500).toLocaleString()} pool · {clipCount} creator submission
-                      {clipCount === 1 ? '' : 's'}
-                    </p>
-
-                    {c.sourceVideoUrl && (
-                      <a
-                        href={c.sourceVideoUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] hover:text-[#2563EB] dark:text-[#93C5FD] hover:underline"
-                      >
-                        <Video className="w-3.5 h-3.5" />
-                        <span className="truncate max-w-md">{c.sourceVideoUrl}</span>
-                        <ExternalLink className="w-3 h-3 shrink-0" />
-                      </a>
-                    )}
-
-                    {c.brief && (
-                      <p className="text-xs text-slate-600 dark:text-zinc-400 max-w-2xl leading-relaxed">
-                        {c.brief}
-                      </p>
-                    )}
-
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {(c.formats || []).map((f) => (
-                        <span
-                          key={f}
-                          className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 dark:bg-[#161922] dark:border-slate-200 dark:border-white/[0.06] text-[10px] text-slate-700 dark:text-zinc-300"
-                        >
-                          {FORMAT_LABELS[f] || f}
+                <div key={c.id} className="dash-row">
+                  <div className="dash-row-top">
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div className="dash-row-title">
+                        <strong>{c.title}</strong>
+                        <span className={`dash-status ${c.status || 'pending'}`}>
+                          {c.status === 'approved' ? (
+                            <CheckCircle2 size={12} />
+                          ) : c.status === 'disapproved' ? (
+                            <XCircle size={12} />
+                          ) : (
+                            <Clock size={12} />
+                          )}
+                          {c.status === 'pending' ? 'Pending Admin Approval' : c.status}
                         </span>
-                      ))}
-                    </div>
-                  </div>
+                      </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                      <p className="dash-brief" style={{ marginTop: 8 }}>
+                        ${Number(c.cpmRate || 3.5).toFixed(2)} / 1K views · $
+                        {Number(c.budget || 2500).toLocaleString()} pool · {clipCount} creator
+                        submission{clipCount === 1 ? '' : 's'}
+                      </p>
+
+                      {c.sourceVideoUrl && (
+                        <a
+                          href={c.sourceVideoUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="dash-link"
+                        >
+                          <Video size={13} />
+                          <span>{c.sourceVideoUrl}</span>
+                          <ExternalLink size={12} />
+                        </a>
+                      )}
+
+                      {c.brief && <p className="dash-brief">{c.brief}</p>}
+
+                      <div className="dash-tags">
+                        {(c.formats || []).map((f) => (
+                          <span key={f} className="dash-tag">
+                            {FORMAT_LABELS[f] || f}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
                     <button
                       type="button"
+                      className="dash-btn-sm bad"
                       onClick={() => handleDeleteCampaign(c.id)}
-                      className="h-9 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-700 dark:text-rose-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 size={13} />
                       <span>Delete</span>
                     </button>
                   </div>
@@ -386,48 +364,43 @@ export default function BrandDashboard({ user, launchModalOpen, onSetLaunchModal
 
       {/* Incoming Creator Clip Submissions */}
       <section id="creator-submissions">
-        <h2 className="text-xl font-bold text-slate-950 dark:text-white mb-4">
-          Creator Submissions ({clips.length})
-        </h2>
+        <div className="dash-bar">
+          <div>
+            <small>Verification &amp; Stats</small>
+            <h2>Creator submissions ({clips.length}).</h2>
+          </div>
+        </div>
+
         {clips.length === 0 ? (
-          <div className="rounded-2xl bg-white border border-slate-200 shadow-xs dark:bg-[#0E1015] dark:border-white/[0.08] dark:shadow-none p-6 text-xs text-slate-500 dark:text-zinc-500">
-            No creator clips submitted yet. Once your campaign is approved, clippers will post links here.
+          <div className="dash-empty">
+            <strong>No creator clips submitted yet</strong>
+            <p>Once your campaign is approved, clippers will post live URLs here.</p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="dash-rows">
             {clips.map((cl) => {
               const views = Number(cl.views || 0)
               const likes = Number(cl.likes || 0)
               const comments = Number(cl.comments || 0)
               const shares = Number(cl.shares || 0)
               const payout = Number(cl.estimatedPayout || 0)
-              const engRate = views > 0 ? (((likes + comments + shares) / views) * 100).toFixed(1) : '0.0'
+              const engRate =
+                views > 0 ? (((likes + comments + shares) / views) * 100).toFixed(1) : '0.0'
               const isEditing = editingClipId === cl.id
 
               return (
-                <div
-                  key={cl.id}
-                  className="rounded-2xl bg-white border border-slate-200 shadow-xs dark:bg-[#0E1015] dark:border-white/[0.08] dark:shadow-none p-5 space-y-4"
-                >
-                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 mb-1">
-                        <span className="text-sm font-bold text-slate-950 dark:text-white">
-                          {cl.creatorName || cl.creatorEmail}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-md bg-[#161922] text-[10px] text-slate-700 dark:text-zinc-300">
+                <div key={cl.id} className="dash-row">
+                  <div className="dash-row-top">
+                    <div style={{ minWidth: 0 }}>
+                      <div className="dash-row-title">
+                        <strong>{cl.creatorName || cl.creatorEmail}</strong>
+                        <span className="dash-tag">
                           {FORMAT_LABELS[cl.format] || cl.format}
                         </span>
-                        <span className="text-xs text-slate-600 dark:text-zinc-400">on {cl.campaignTitle}</span>
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold capitalize border ${
-                            cl.status === 'approved'
-                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                              : cl.status === 'rejected'
-                              ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'
-                              : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
-                          }`}
-                        >
+                        <span style={{ fontSize: 13, color: '#888' }}>
+                          on {cl.campaignTitle}
+                        </span>
+                        <span className={`dash-status ${cl.status || 'submitted'}`}>
                           {cl.status === 'submitted' ? 'Pending Review' : cl.status}
                         </span>
                       </div>
@@ -436,30 +409,30 @@ export default function BrandDashboard({ user, launchModalOpen, onSetLaunchModal
                         href={cl.postUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-xs text-[#2563EB] dark:text-[#60A5FA] hover:underline truncate max-w-md"
+                        className="dash-link"
                       >
-                        <span className="truncate">{cl.postUrl}</span>
-                        <ExternalLink className="w-3 h-3 shrink-0" />
+                        <span>{cl.postUrl}</span>
+                        <ExternalLink size={12} />
                       </a>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                       {cl.status === 'submitted' && (
                         <>
                           <button
                             type="button"
+                            className="dash-btn-sm good"
                             onClick={() => handleClipReview(cl.id, 'approved')}
-                            className="h-8 px-3 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                           >
-                            <Check className="w-3.5 h-3.5" />
+                            <Check size={13} />
                             <span>Approve</span>
                           </button>
                           <button
                             type="button"
+                            className="dash-btn-sm bad"
                             onClick={() => handleClipReview(cl.id, 'rejected')}
-                            className="h-8 px-3 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                           >
-                            <X className="w-3.5 h-3.5" />
+                            <X size={13} />
                             <span>Reject</span>
                           </button>
                         </>
@@ -469,16 +442,18 @@ export default function BrandDashboard({ user, launchModalOpen, onSetLaunchModal
                         <>
                           <button
                             type="button"
-                            onClick={() => (isEditing ? setEditingClipId(null) : openStatsEditor(cl))}
-                            className="h-8 px-3 rounded-lg bg-[#2563EB]/20 hover:bg-[#2563EB]/30 border border-[#3B82F6]/40 text-[#2563EB] dark:text-[#93C5FD] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                            className="dash-btn-sm info"
+                            onClick={() =>
+                              isEditing ? setEditingClipId(null) : openStatsEditor(cl)
+                            }
                           >
-                            <SlidersHorizontal className="w-3.5 h-3.5" />
+                            <SlidersHorizontal size={13} />
                             <span>{isEditing ? 'Cancel' : 'Update Stats'}</span>
                           </button>
                           <button
                             type="button"
+                            className="dash-btn-sm"
                             onClick={() => handleClipReview(cl.id, 'rejected')}
-                            className="h-8 px-3 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-semibold cursor-pointer"
                           >
                             Revoke
                           </button>
@@ -488,8 +463,8 @@ export default function BrandDashboard({ user, launchModalOpen, onSetLaunchModal
                       {cl.status === 'rejected' && (
                         <button
                           type="button"
+                          className="dash-btn-sm good"
                           onClick={() => handleClipReview(cl.id, 'approved')}
-                          className="h-8 px-3 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold cursor-pointer"
                         >
                           Re-approve
                         </button>
@@ -497,122 +472,98 @@ export default function BrandDashboard({ user, launchModalOpen, onSetLaunchModal
 
                       <button
                         type="button"
+                        className="dash-btn-sm bad"
                         onClick={() => handleDeleteClip(cl.id)}
-                        title="Delete submission"
-                        className="h-8 px-2.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-700 dark:text-rose-300 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 size={13} />
                         <span>Delete</span>
                       </button>
                     </div>
                   </div>
 
-                  {/* Performance Stats Strip (shown when Approved) */}
                   {cl.status === 'approved' && (
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-3 border-t border-slate-200 dark:border-white/[0.06]">
-                      <div className="rounded-xl bg-slate-50 border border-slate-200 dark:bg-[#0C0C10] dark:border-slate-200 dark:border-white/[0.06] px-3 py-2.5">
-                        <p className="text-[10px] font-mono uppercase text-slate-500 dark:text-zinc-500 flex items-center gap-1">
-                          <Eye className="w-3 h-3 text-[#2563EB] dark:text-[#60A5FA]" />
-                          Views
-                        </p>
-                        <p className="text-sm font-bold text-slate-950 dark:text-white mt-0.5">
-                          {views.toLocaleString()}
-                        </p>
+                    <div className="dash-stats-strip">
+                      <div className="dash-stat-cell">
+                        <small>
+                          <Eye size={11} /> Views
+                        </small>
+                        <strong>{views.toLocaleString()}</strong>
                       </div>
-                      <div className="rounded-xl bg-slate-50 border border-slate-200 dark:bg-[#0C0C10] dark:border-slate-200 dark:border-white/[0.06] px-3 py-2.5">
-                        <p className="text-[10px] font-mono uppercase text-slate-500 dark:text-zinc-500 flex items-center gap-1">
-                          <Heart className="w-3 h-3 text-rose-600 dark:text-rose-400" />
-                          Likes
-                        </p>
-                        <p className="text-sm font-bold text-slate-950 dark:text-white mt-0.5">
-                          {likes.toLocaleString()}
-                        </p>
+                      <div className="dash-stat-cell">
+                        <small>
+                          <Heart size={11} /> Likes
+                        </small>
+                        <strong>{likes.toLocaleString()}</strong>
                       </div>
-                      <div className="rounded-xl bg-slate-50 border border-slate-200 dark:bg-[#0C0C10] dark:border-slate-200 dark:border-white/[0.06] px-3 py-2.5">
-                        <p className="text-[10px] font-mono uppercase text-slate-500 dark:text-zinc-500 flex items-center gap-1">
-                          <MessageSquare className="w-3 h-3 text-[#2563EB] dark:text-[#60A5FA]" />
-                          Comments
-                        </p>
-                        <p className="text-sm font-bold text-slate-950 dark:text-white mt-0.5">
-                          {comments.toLocaleString()}
-                        </p>
+                      <div className="dash-stat-cell">
+                        <small>
+                          <MessageSquare size={11} /> Comments
+                        </small>
+                        <strong>{comments.toLocaleString()}</strong>
                       </div>
-                      <div className="rounded-xl bg-slate-50 border border-slate-200 dark:bg-[#0C0C10] dark:border-slate-200 dark:border-white/[0.06] px-3 py-2.5">
-                        <p className="text-[10px] font-mono uppercase text-slate-500 dark:text-zinc-500 flex items-center gap-1">
-                          <Share2 className="w-3 h-3 text-amber-600 dark:text-amber-400" />
-                          Eng. Rate
-                        </p>
-                        <p className="text-sm font-bold text-slate-950 dark:text-white mt-0.5">{engRate}%</p>
+                      <div className="dash-stat-cell">
+                        <small>
+                          <Share2 size={11} /> Eng. Rate
+                        </small>
+                        <strong>{engRate}%</strong>
                       </div>
-                      <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 px-3 py-2.5">
-                        <p className="text-[10px] font-mono uppercase text-emerald-700 dark:text-emerald-300/80">
-                          Est. Payout
-                        </p>
-                        <p className="text-sm font-extrabold text-emerald-700 dark:text-emerald-300 mt-0.5">
-                          ${payout.toFixed(2)}
-                        </p>
+                      <div className="dash-stat-cell payout">
+                        <small>Est. Payout</small>
+                        <strong>${payout.toFixed(2)}</strong>
                       </div>
                     </div>
                   )}
 
-                  {/* Inline Update Stats Form */}
                   {isEditing && (
                     <form
                       onSubmit={(e) => handleSaveStats(e, cl.id)}
-                      className="pt-3 border-t border-slate-200 dark:border-white/[0.06] grid grid-cols-2 sm:grid-cols-5 gap-2.5 items-end"
+                      className="dash-stats-form"
                     >
-                      <div>
-                        <label className="block text-[10px] font-mono uppercase text-slate-600 dark:text-zinc-400 mb-1">
-                          Views
-                        </label>
+                      <label>
+                        Views
                         <input
                           type="number"
                           min="0"
                           value={statsForm.views}
-                          onChange={(e) => setStatsForm((s) => ({ ...s, views: e.target.value }))}
-                          className="w-full h-9 px-2.5 rounded-lg bg-slate-50 border border-slate-200 dark:bg-[#161922] dark:border-white/[0.08] text-xs text-slate-950 dark:text-white focus:outline-none focus:border-[#3B82F6]"
+                          onChange={(e) =>
+                            setStatsForm((s) => ({ ...s, views: e.target.value }))
+                          }
                         />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-mono uppercase text-slate-600 dark:text-zinc-400 mb-1">
-                          Likes
-                        </label>
+                      </label>
+                      <label>
+                        Likes
                         <input
                           type="number"
                           min="0"
                           value={statsForm.likes}
-                          onChange={(e) => setStatsForm((s) => ({ ...s, likes: e.target.value }))}
-                          className="w-full h-9 px-2.5 rounded-lg bg-slate-50 border border-slate-200 dark:bg-[#161922] dark:border-white/[0.08] text-xs text-slate-950 dark:text-white focus:outline-none focus:border-[#3B82F6]"
+                          onChange={(e) =>
+                            setStatsForm((s) => ({ ...s, likes: e.target.value }))
+                          }
                         />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-mono uppercase text-slate-600 dark:text-zinc-400 mb-1">
-                          Comments
-                        </label>
+                      </label>
+                      <label>
+                        Comments
                         <input
                           type="number"
                           min="0"
                           value={statsForm.comments}
-                          onChange={(e) => setStatsForm((s) => ({ ...s, comments: e.target.value }))}
-                          className="w-full h-9 px-2.5 rounded-lg bg-slate-50 border border-slate-200 dark:bg-[#161922] dark:border-white/[0.08] text-xs text-slate-950 dark:text-white focus:outline-none focus:border-[#3B82F6]"
+                          onChange={(e) =>
+                            setStatsForm((s) => ({ ...s, comments: e.target.value }))
+                          }
                         />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-mono uppercase text-slate-600 dark:text-zinc-400 mb-1">
-                          Shares
-                        </label>
+                      </label>
+                      <label>
+                        Shares
                         <input
                           type="number"
                           min="0"
                           value={statsForm.shares}
-                          onChange={(e) => setStatsForm((s) => ({ ...s, shares: e.target.value }))}
-                          className="w-full h-9 px-2.5 rounded-lg bg-slate-50 border border-slate-200 dark:bg-[#161922] dark:border-white/[0.08] text-xs text-slate-950 dark:text-white focus:outline-none focus:border-[#3B82F6]"
+                          onChange={(e) =>
+                            setStatsForm((s) => ({ ...s, shares: e.target.value }))
+                          }
                         />
-                      </div>
-                      <button
-                        type="submit"
-                        className="h-9 px-4 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold cursor-pointer col-span-2 sm:col-span-1"
-                      >
+                      </label>
+                      <button type="submit" className="btn">
                         Save Stats
                       </button>
                     </form>
@@ -628,78 +579,68 @@ export default function BrandDashboard({ user, launchModalOpen, onSetLaunchModal
       <AnimatePresence>
         {launchModalOpen && (
           <div
-            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
+            className="dash-modal-backdrop"
             onClick={(e) => e.target === e.currentTarget && onSetLaunchModalOpen(false)}
           >
             <motion.div
               initial={{ opacity: 0, y: 18, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12, scale: 0.98 }}
-              className="relative w-full max-w-lg rounded-3xl bg-white border border-slate-200 dark:bg-[#0E1015] dark:border-white/[0.1] p-6 sm:p-8 shadow-[0_30px_90px_rgba(0,0,0,0.85)]"
+              className="dash-modal"
             >
               <button
                 type="button"
-                onClick={() => onSetLaunchModalOpen(false)}
+                className="dash-modal-close"
                 aria-label="Close"
-                className="absolute top-5 right-5 w-8 h-8 rounded-full flex items-center justify-center text-slate-600 dark:text-zinc-400 hover:text-slate-950 dark:text-white hover:bg-white/[0.06] cursor-pointer"
+                onClick={() => onSetLaunchModalOpen(false)}
               >
-                <X className="w-4 h-4" />
+                <X size={16} />
               </button>
 
-              <p className="text-[11px] font-mono uppercase tracking-widest text-[#2563EB] dark:text-[#60A5FA] mb-1">
-                New Bounty Sprint
-              </p>
-              <h3 className="text-2xl font-bold text-slate-950 dark:text-white mb-5">Launch a Campaign</h3>
+              <small>New Bounty Sprint</small>
+              <h3>Launch a Campaign</h3>
 
-              <form onSubmit={handleLaunchCampaign} className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
-                      Campaign Title
-                    </label>
+              <form onSubmit={handleLaunchCampaign} className="dash-modal-form">
+                <div className="dash-modal-grid2">
+                  <label>
+                    Campaign Title
                     <input
                       type="text"
                       required
                       value={form.title}
                       onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
                       placeholder="Product Launch Clipping Wave"
-                      className="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 dark:bg-[#161922] dark:border-white/[0.08] text-sm text-slate-950 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-[#3B82F6]"
                     />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
-                      Company / Brand Name
-                    </label>
+                  </label>
+                  <label>
+                    Company / Brand Name
                     <input
                       type="text"
                       required
                       value={form.companyName}
-                      onChange={(e) => setForm((f) => ({ ...f, companyName: e.target.value }))}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, companyName: e.target.value }))
+                      }
                       placeholder="Acme Labs"
-                      className="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 dark:bg-[#161922] dark:border-white/[0.08] text-sm text-slate-950 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-[#3B82F6]"
                     />
-                  </div>
+                  </label>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                  <span style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#aaa' }}>
                     Target Formats
-                  </label>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  </span>
+                  <div className="dash-format-grid">
                     {FORMAT_OPTIONS.map((fmt) => {
                       const selected = form.formats.includes(fmt.id)
                       return (
                         <button
                           key={fmt.id}
                           type="button"
+                          aria-pressed={selected}
                           onClick={() => toggleFormat(fmt.id)}
-                          className={`h-9 px-2 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1 cursor-pointer transition-colors ${
-                            selected
-                              ? 'bg-[#2563EB] border-[#2563EB] text-white'
-                              : 'bg-[#161922] border-white/[0.08] text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200'
-                          }`}
                         >
-                          {selected && <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />}
+                          {selected && <Check size={12} />}
                           <span>{fmt.label}</span>
                         </button>
                       )
@@ -707,89 +648,67 @@ export default function BrandDashboard({ user, launchModalOpen, onSetLaunchModal
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
-                      CPM Rate ($ / 1K views)
-                    </label>
+                <div className="dash-modal-grid2">
+                  <label>
+                    CPM Rate ($ / 1K views)
                     <input
                       type="number"
                       step="0.1"
                       min="1"
                       value={form.cpmRate}
                       onChange={(e) => setForm((f) => ({ ...f, cpmRate: e.target.value }))}
-                      className="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 dark:bg-[#161922] dark:border-white/[0.08] text-sm text-slate-950 dark:text-white focus:outline-none focus:border-[#3B82F6]"
                     />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
-                      Total Budget ($)
-                    </label>
+                  </label>
+                  <label>
+                    Total Budget ($)
                     <input
                       type="number"
                       step="100"
                       min="250"
                       value={form.budget}
                       onChange={(e) => setForm((f) => ({ ...f, budget: e.target.value }))}
-                      className="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 dark:bg-[#161922] dark:border-white/[0.08] text-sm text-slate-950 dark:text-white focus:outline-none focus:border-[#3B82F6]"
                     />
-                  </div>
+                  </label>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
-                    Source Video / Footage Link{' '}
-                    <span className="text-slate-500 dark:text-zinc-500 font-normal">
-                      {form.formats.includes('video_clips') ? '(required for Video Clips)' : '(optional)'}
-                    </span>
-                  </label>
-                  <div className="relative">
-                    <Video className="w-4 h-4 text-slate-500 dark:text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
-                      type="url"
-                      required={form.formats.includes('video_clips')}
-                      value={form.sourceVideoUrl}
-                      onChange={(e) => setForm((f) => ({ ...f, sourceVideoUrl: e.target.value }))}
-                      placeholder="https://youtube.com/watch?v=... or Google Drive link"
-                      className="w-full h-10 pl-10 pr-3.5 rounded-xl bg-slate-50 border border-slate-200 dark:bg-[#161922] dark:border-white/[0.08] text-sm text-slate-950 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-[#3B82F6]"
-                    />
-                  </div>
-                </div>
+                <label>
+                  Source Video / Footage Link{' '}
+                  <span style={{ color: '#666', fontWeight: 400 }}>
+                    {form.formats.includes('video_clips')
+                      ? '(required for Video Clips)'
+                      : '(optional)'}
+                  </span>
+                  <input
+                    type="url"
+                    required={form.formats.includes('video_clips')}
+                    value={form.sourceVideoUrl}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, sourceVideoUrl: e.target.value }))
+                    }
+                    placeholder="https://youtube.com/watch?v=... or Google Drive link"
+                  />
+                </label>
 
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
-                    Creative Brief &amp; Guidelines
-                  </label>
+                <label>
+                  Creative Brief &amp; Guidelines
                   <textarea
                     rows={3}
                     value={form.brief}
                     onChange={(e) => setForm((f) => ({ ...f, brief: e.target.value }))}
                     placeholder="Key talking points, hook style, captions, or rules..."
-                    className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 dark:bg-[#161922] dark:border-white/[0.08] text-sm text-slate-950 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-[#3B82F6]"
                   />
-                </div>
+                </label>
 
-                {error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
+                {error && <p className="dash-error">{error}</p>}
 
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full h-11 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-                >
-                  {submitting ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Launching...</span>
-                    </>
-                  ) : (
-                    <span>Launch Campaign for Review</span>
-                  )}
+                <button type="submit" className="btn" disabled={submitting}>
+                  {submitting ? 'Launching…' : 'Launch Campaign for Review →'}
                 </button>
               </form>
             </motion.div>
           </div>
         )}
       </AnimatePresence>
-    </div>
+    </>
   )
 }
