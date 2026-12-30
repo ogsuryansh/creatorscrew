@@ -42,6 +42,9 @@ function isAllowedOrigin(origin) {
   if (ALLOWED_ORIGINS.includes(clean)) return true
   try {
     const parsed = new URL(clean)
+    if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
+      return true
+    }
     if (
       parsed.protocol === 'https:' &&
       (parsed.hostname.endsWith('.vercel.app') || parsed.hostname.endsWith('.netlify.app'))
@@ -72,7 +75,7 @@ app.use(
       if (isAllowedOrigin(origin)) {
         return callback(null, true)
       }
-      return callback(new Error(`Origin not allowed by CORS: ${origin}`))
+      return callback(null, false)
     },
     credentials: true,
     allowedHeaders: ['Content-Type', 'Authorization'],

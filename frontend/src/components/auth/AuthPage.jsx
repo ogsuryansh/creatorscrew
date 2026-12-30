@@ -111,10 +111,10 @@ export default function AuthPage({
 
     try {
       const healthUrl = apiUrl('/api/health')
-      const healthRes = await apiFetch('/api/health')
+      const healthRes = await fetch(healthUrl)
       const contentType = healthRes.headers.get('content-type') || ''
       if (!healthRes.ok || !contentType.includes('application/json')) {
-        throw new Error(`Invalid backend response from ${healthUrl || '/api/health'}`)
+        throw new Error(`HTTP ${healthRes.status} (${contentType || 'non-json'})`)
       }
       const health = await healthRes.json()
       if (!health.googleOAuth) {
@@ -137,7 +137,7 @@ export default function AuthPage({
       setAuthBanner({
         variant: 'error',
         title: 'Backend server not reachable',
-        detail: `Could not reach ${apiUrl('/api/health') || '/api/health'}. Verify your backend deployment and VITE_API_URL env variable.`,
+        detail: `Could not reach ${apiUrl('/api/health')} from ${window.location.origin} (${err?.message || 'network/CORS error'}).`,
       })
     }
   }
