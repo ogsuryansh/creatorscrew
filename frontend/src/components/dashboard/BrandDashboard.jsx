@@ -1,5 +1,6 @@
 ﻿import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { apiFetch } from '../../lib/api'
 import {
   Building2,
   Plus,
@@ -51,7 +52,7 @@ export default function BrandDashboard({ user, launchModalOpen, onSetLaunchModal
   const loadWorkspace = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await fetch('/api/campaigns', { credentials: 'include' })
+      const res = await apiFetch('/api/campaigns')
       if (res.ok) {
         const data = await res.json()
         setCampaigns(data.campaigns || [])
@@ -88,9 +89,8 @@ export default function BrandDashboard({ user, launchModalOpen, onSetLaunchModal
     setSubmitting(true)
     setError('')
     try {
-      const res = await fetch('/api/campaigns', {
+      const res = await apiFetch('/api/campaigns', {
         method: 'POST',
-        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: form.title.trim(),
@@ -118,9 +118,8 @@ export default function BrandDashboard({ user, launchModalOpen, onSetLaunchModal
   }
 
   const handleDeleteCampaign = async (id) => {
-    const res = await fetch(`/api/campaigns/${id}`, {
+    const res = await apiFetch(`/api/campaigns/${id}`, {
       method: 'DELETE',
-      credentials: 'include',
     })
     if (res.ok) {
       setCampaigns((prev) => prev.filter((c) => c.id !== id))
@@ -129,9 +128,8 @@ export default function BrandDashboard({ user, launchModalOpen, onSetLaunchModal
   }
 
   const handleClipReview = async (clipId, status) => {
-    const res = await fetch(`/api/clips/${clipId}`, {
+    const res = await apiFetch(`/api/clips/${clipId}`, {
       method: 'PATCH',
-      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status }),
     })
@@ -155,9 +153,8 @@ export default function BrandDashboard({ user, launchModalOpen, onSetLaunchModal
 
   const handleSaveStats = async (e, clipId) => {
     e.preventDefault()
-    const res = await fetch(`/api/clips/${clipId}`, {
+    const res = await apiFetch(`/api/clips/${clipId}`, {
       method: 'PATCH',
-      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         views: Number(statsForm.views) || 0,
@@ -174,9 +171,8 @@ export default function BrandDashboard({ user, launchModalOpen, onSetLaunchModal
   }
 
   const handleDeleteClip = async (clipId) => {
-    const res = await fetch(`/api/clips/${clipId}`, {
+    const res = await apiFetch(`/api/clips/${clipId}`, {
       method: 'DELETE',
-      credentials: 'include',
     })
     if (res.ok) {
       setClips((prev) => prev.filter((cl) => cl.id !== clipId))

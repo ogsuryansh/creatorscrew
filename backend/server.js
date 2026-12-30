@@ -13,14 +13,43 @@ import Campaign from './models/Campaign.js'
 import ClipSubmission from './models/ClipSubmission.js'
 
 const app = express()
+app.set('trust proxy', 1)
 const PORT = process.env.PORT || 3001
-const FRONTEND_URL = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '')
+const rawOrigins = [
+  ...(process.env.FRONTEND_URL || 'http://localhost:5173').split(','),
+  ...(process.env.FRONTEND_URLS || '').split(','),
+  'http://localhost:5173',
+  'http://localhost:4173',
+]
+  .map((u) => u.trim().replace(/\/+$/, ''))
+  .filter(Boolean)
+
+const ALLOWED_ORIGINS = [...new Set(rawOrigins)]
+const FRONTEND_URL = ALLOWED_ORIGINS[0] || 'http://localhost:5173'
 const BACKEND_URL = (process.env.BACKEND_URL || `http://localhost:${PORT}`).replace(/\/$/, '')
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || ''
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || ''
 const GOOGLE_REDIRECT_URI = process.env.GOOGLE_REDIRECT_URI || `${BACKEND_URL}/api/auth/google/callback`
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'admin@creatorcrew.io').trim().toLowerCase()
 const ADMIN_PASSWORD = (process.env.ADMIN_PASSWORD || 'CreatorAdmin#2026').trim()
+
+function isAllowedOrigin(origin) {
+  if (!origin) return true
+  const clean = origin.replace(/\/+$/, '')
+  if (ALLOWED_ORIGINS.includes(clean)) return true
+  try {
+    const parsed = new URL(clean)
+    if (
+      parsed.protocol === 'https:' &&
+      (parsed.hostname.endsWith('.vercel.app') || parsed.hostname.endsWith('.netlify.app'))
+    ) {
+      return true
+    }
+  } catch {
+    return false
+  }
+  return false
+}
 
 const JWT_SECRET =
   process.env.JWT_SECRET ||
@@ -36,8 +65,14 @@ const oauth2Client = isGoogleConfigured
 
 app.use(
   cors({
-    origin: [FRONTEND_URL, 'http://localhost:5173', 'http://localhost:4173'],
+    origin(origin, callback) {
+      if (isAllowedOrigin(origin)) {
+        return callback(null, true)
+      }
+      return callback(new Error(`Origin not allowed by CORS: ${origin}`))
+    },
     credentials: true,
+    allowedHeaders: ['Content-Type', 'Authorization'],
   })
 )
 app.use(express.json())
@@ -93,6 +128,16 @@ function sanitizeUser(user) {
   }
 }
 
+function getCookieOptions(maxAgeMs) {
+  const isProd = process.env.NODE_ENV === 'production' || BACKEND_URL.startsWith('https://')
+  return {
+    httpOnly: true,
+    sameSite: isProd ? 'none' : 'lax',
+    secure: isProd,
+    ...(typeof maxAgeMs === 'number' ? { maxAge: maxAgeMs } : {}),
+  }
+}
+
 function issueSessionCookie(res, user, rememberMe = true) {
   const token = jwt.sign(
     { sub: String(user._id || user.id), role: user.role, email: user.email },
@@ -100,12 +145,11 @@ function issueSessionCookie(res, user, rememberMe = true) {
     { expiresIn: rememberMe ? '30d' : '1d' }
   )
 
-  res.cookie('cc_token', token, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    maxAge: (rememberMe ? 30 : 1) * 24 * 60 * 60 * 1000,
-  })
+  res.cookie(
+    'cc_token',
+    token,
+    getCookieOptions((rememberMe ? 30 : 1) * 24 * 60 * 60 * 1000)
+  )
 
   return token
 }
@@ -237,7 +281,7 @@ app.get('/api/auth/me', async (req, res) => {
 })
 
 app.post('/api/auth/logout', (req, res) => {
-  res.clearCookie('cc_token')
+  res.clearCookie('cc_token', getCookieOptions())
   res.json({ ok: true })
 })
 
@@ -271,8 +315,8 @@ app.patch('/api/auth/role', requireUser, async (req, res) => {
     if (isDbConnected()) {
       await req.user.save()
     }
-    issueSessionCookie(res, req.user, true)
-    res.json({ ok: true, user: sanitizeUser(req.user) })
+    const token = issueSessionCookie(res, req.user, true)
+    res.json({ ok: true, user: sanitizeUser(req.user), token })
   } catch (err) {
     console.error('Switch role error:', err)
     res.status(500).json({ error: 'Unable to update role.' })
@@ -287,8 +331,10 @@ app.get('/api/auth/google', (req, res) => {
 
   const role = req.query.role === 'brand' ? 'brand' : 'creator'
   const mode = req.query.mode === 'signup' ? 'signup' : 'signin'
+  const requestedOrigin = String(req.query.origin || '').trim().replace(/\/+$/, '')
+  const origin = requestedOrigin && isAllowedOrigin(requestedOrigin) ? requestedOrigin : FRONTEND_URL
 
-  const state = jwt.sign({ role, mode }, JWT_SECRET, { expiresIn: '10m' })
+  const state = jwt.sign({ role, mode, origin }, JWT_SECRET, { expiresIn: '10m' })
 
   const authUrl = oauth2Client.generateAuthUrl({
     access_type: 'offline',
@@ -311,7 +357,7 @@ async function handleGoogleCallback(req, res) {
       return res.redirect(`${FRONTEND_URL}/auth?google=error&reason=access_denied`)
     }
 
-    let parsedState = { role: 'creator', mode: 'signin' }
+    let parsedState = { role: 'creator', mode: 'signin', origin: FRONTEND_URL }
     if (state) {
       try {
         parsedState = jwt.verify(String(state), JWT_SECRET)
@@ -319,6 +365,10 @@ async function handleGoogleCallback(req, res) {
         return res.redirect(`${FRONTEND_URL}/auth?google=error&reason=invalid_state`)
       }
     }
+    const targetFrontend =
+      parsedState.origin && isAllowedOrigin(parsedState.origin)
+        ? parsedState.origin.replace(/\/+$/, '')
+        : FRONTEND_URL
 
     const { tokens } = await oauth2Client.getToken(String(code))
     const ticket = await oauth2Client.verifyIdToken({
@@ -328,7 +378,7 @@ async function handleGoogleCallback(req, res) {
 
     const payload = ticket.getPayload()
     if (!payload?.email) {
-      return res.redirect(`${FRONTEND_URL}/auth?google=error&reason=no_email`)
+      return res.redirect(`${targetFrontend}/auth?google=error&reason=no_email`)
     }
 
     const email = payload.email.toLowerCase()
@@ -375,9 +425,9 @@ async function handleGoogleCallback(req, res) {
       }
     }
 
-    issueSessionCookie(res, user, true)
+    const sessionToken = issueSessionCookie(res, user, true)
     console.log(`\n🔵 Google OAuth login (${user.role}): ${user.email}`)
-    res.redirect(`${FRONTEND_URL}/?google=success`)
+    res.redirect(`${targetFrontend}/?google=success#token=${encodeURIComponent(sessionToken)}`)
   } catch (err) {
     console.error('Google OAuth callback error:', err)
     res.redirect(`${FRONTEND_URL}/auth?google=error&reason=callback_failed`)
@@ -459,7 +509,9 @@ function safeStringEqual(a, b) {
 
 function requireAdmin(req, res, next) {
   try {
-    const token = req.cookies?.cc_admin_token
+    const auth = req.headers.authorization || ''
+    const bearer = auth.startsWith('Bearer ') ? auth.slice(7) : ''
+    const token = req.cookies?.cc_admin_token || bearer
     if (!token) return res.status(401).json({ error: 'Admin authentication required.' })
     const decoded = jwt.verify(token, JWT_SECRET)
     if (!decoded?.isAdmin) return res.status(403).json({ error: 'Forbidden.' })
@@ -479,15 +531,10 @@ app.post('/api/admin/login', (req, res) => {
   }
 
   const token = jwt.sign({ isAdmin: true, email: ADMIN_EMAIL }, JWT_SECRET, { expiresIn: '12h' })
-  res.cookie('cc_admin_token', token, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    maxAge: 12 * 60 * 60 * 1000,
-  })
+  res.cookie('cc_admin_token', token, getCookieOptions(12 * 60 * 60 * 1000))
 
   console.log(`\n🛡️  Admin signed in: ${ADMIN_EMAIL}`)
-  res.json({ ok: true, admin: { email: ADMIN_EMAIL } })
+  res.json({ ok: true, admin: { email: ADMIN_EMAIL }, token })
 })
 
 app.get('/api/admin/me', requireAdmin, (req, res) => {
@@ -495,7 +542,7 @@ app.get('/api/admin/me', requireAdmin, (req, res) => {
 })
 
 app.post('/api/admin/logout', (req, res) => {
-  res.clearCookie('cc_admin_token')
+  res.clearCookie('cc_admin_token', getCookieOptions())
   res.json({ ok: true })
 })
 

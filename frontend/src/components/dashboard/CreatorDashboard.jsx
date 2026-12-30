@@ -1,5 +1,6 @@
 ﻿import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { apiFetch } from '../../lib/api'
 import {
   Sparkles,
   Search,
@@ -41,7 +42,7 @@ export default function CreatorDashboard({ user }) {
   const loadWorkspace = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await fetch('/api/campaigns', { credentials: 'include' })
+      const res = await apiFetch('/api/campaigns')
       if (res.ok) {
         const data = await res.json()
         setCampaigns(data.campaigns || [])
@@ -76,9 +77,8 @@ export default function CreatorDashboard({ user }) {
     setSubmitting(true)
     setSubmitError('')
     try {
-      const res = await fetch('/api/clips', {
+      const res = await apiFetch('/api/clips', {
         method: 'POST',
-        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           campaignId: activeCampaign.id,

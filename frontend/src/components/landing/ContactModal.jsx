@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { X, CheckCircle2, ArrowRight, Loader2 } from 'lucide-react'
 import { RoleToggle } from '../auth'
+import { apiFetch } from '../../lib/api'
 
 export default function ContactModal({ initialType = 'brand', onClose }) {
   const [role, setRole] = useState(initialType === 'creator' ? 'creator' : 'brand')
@@ -30,7 +31,7 @@ export default function ContactModal({ initialType = 'brand', onClose }) {
     setLoading(true)
     setError('')
     try {
-      const res = await fetch('/api/contact', {
+      const res = await apiFetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

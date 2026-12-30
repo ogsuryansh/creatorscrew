@@ -5,6 +5,7 @@ import { AdminPage } from './components/admin'
 import { DashboardPage } from './components/dashboard'
 import { MaskSite } from './components/mask'
 import ContactModal from './components/landing/ContactModal'
+import { apiFetch, setAuthToken, clearAuthToken, consumeTokenFromHash } from './lib/api'
 
 function getInitialRoute() {
   const path = window.location.pathname.toLowerCase()
@@ -46,13 +47,14 @@ export default function App() {
   const toggleTheme = () => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))
 
   useEffect(() => {
+    consumeTokenFromHash()
     const params = new URLSearchParams(window.location.search)
     if (params.get('google') === 'success') {
       window.history.replaceState({}, '', '/')
       setView('home')
     }
 
-    fetch('/api/auth/me', { credentials: 'include' })
+    apiFetch('/api/auth/me')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.user) setUser(data.user)
@@ -61,20 +63,21 @@ export default function App() {
   }, [])
 
   const handleLogout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {})
+    await apiFetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
+    clearAuthToken(false)
     setUser(null)
   }
 
   const handleSwitchRole = async (nextRole) => {
     try {
-      const res = await fetch('/api/auth/role', {
+      const res = await apiFetch('/api/auth/role', {
         method: 'PATCH',
-        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ role: nextRole }),
       })
       if (res.ok) {
         const data = await res.json()
+        if (data?.token) setAuthToken(data.token, false)
         if (data?.user) setUser(data.user)
       }
     } catch {}
@@ -145,6 +148,7 @@ export default function App() {
         theme={theme}
         onToggleTheme={toggleTheme}
         onAuthSuccess={(data) => {
+          if (data?.token) setAuthToken(data.token, false)
           if (data?.user) {
             setUser(data.user)
             goHome()

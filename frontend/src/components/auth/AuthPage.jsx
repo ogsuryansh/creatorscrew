@@ -5,6 +5,7 @@ import SignInForm from './SignInForm'
 import SignUpForm from './SignUpForm'
 import OverlayPanel from './OverlayPanel'
 import ThemeToggle from '../ThemeToggle'
+import { apiFetch, apiUrl, setAuthToken, consumeTokenFromHash } from '../../lib/api'
 
 export default function AuthPage({
   initialMode = 'signin',
@@ -20,6 +21,7 @@ export default function AuthPage({
   const [authBanner, setAuthBanner] = useState(null)
 
   useEffect(() => {
+    consumeTokenFromHash()
     const params = new URLSearchParams(window.location.search)
     const googleStatus = params.get('google')
     if (!googleStatus) return
@@ -28,7 +30,7 @@ export default function AuthPage({
     window.history.replaceState({}, '', window.location.pathname)
 
     if (googleStatus === 'success') {
-      fetch('/api/auth/me', { credentials: 'include' })
+      apiFetch('/api/auth/me')
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (data?.user) {
@@ -70,15 +72,15 @@ export default function AuthPage({
     }
 
     try {
-      const res = await fetch(endpoint, {
+      const res = await apiFetch(endpoint, {
         method: 'POST',
-        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       })
 
       if (res.ok) {
         result = await res.json()
+        if (result?.token) setAuthToken(result.token, false)
       } else if (res.status !== 404 && res.status !== 502) {
         const errData = await res.json().catch(() => ({}))
         throw new Error(errData.error || 'Authentication failed.')
@@ -108,7 +110,7 @@ export default function AuthPage({
     setLoadingProvider('google')
 
     try {
-      const healthRes = await fetch('/api/health')
+      const healthRes = await apiFetch('/api/health')
       if (healthRes.ok) {
         const health = await healthRes.json()
         if (!health.googleOAuth) {
@@ -121,8 +123,12 @@ export default function AuthPage({
           return
         }
       }
-      const query = new URLSearchParams({ role: selectedRole, mode }).toString()
-      window.location.href = `/api/auth/google?${query}`
+      const query = new URLSearchParams({
+        role: selectedRole,
+        mode,
+        origin: window.location.origin,
+      }).toString()
+      window.location.href = apiUrl(`/api/auth/google?${query}`)
     } catch {
       setLoadingProvider('')
       setAuthBanner({

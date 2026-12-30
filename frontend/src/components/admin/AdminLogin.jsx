@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { ShieldCheck, Mail, Lock, ArrowRight, ArrowLeft, Loader2 } from 'lucide-react'
 import { AuthInput, validateEmail } from '../auth'
 import ThemeToggle from '../ThemeToggle'
+import { apiFetch, setAuthToken } from '../../lib/api'
 
 export default function AdminLogin({ theme = 'light', onToggleTheme, onSuccess, onBackHome }) {
   const [email, setEmail] = useState('')
@@ -26,9 +27,8 @@ export default function AdminLogin({ theme = 'light', onToggleTheme, onSuccess, 
     setLoading(true)
     setServerError('')
     try {
-      const res = await fetch('/api/admin/login', {
+      const res = await apiFetch('/api/admin/login', {
         method: 'POST',
-        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.trim(), password }),
       })
@@ -36,6 +36,7 @@ export default function AdminLogin({ theme = 'light', onToggleTheme, onSuccess, 
       if (!res.ok) {
         throw new Error(data.error || 'Invalid admin credentials.')
       }
+      if (data.token) setAuthToken(data.token, true)
       onSuccess?.(data.admin)
     } catch (err) {
       setServerError(err?.message || 'Unable to sign in.')

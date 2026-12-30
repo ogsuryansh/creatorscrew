@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { NICHES, OFFERS } from './maskData'
+import { apiFetch } from '../../lib/api'
 
 const CHOICES = {
   Objective: [
@@ -200,7 +201,7 @@ export default function MaskWizard({ path }) {
           : data.Platforms || 'LinkedIn & X',
         message: draft,
       }
-      const res = await fetch('/api/contact', {
+      const res = await apiFetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

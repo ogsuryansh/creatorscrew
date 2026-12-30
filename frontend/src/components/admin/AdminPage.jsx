@@ -2,13 +2,14 @@ import { useState, useEffect } from 'react'
 import { Loader2 } from 'lucide-react'
 import AdminLogin from './AdminLogin'
 import AdminDashboard from './AdminDashboard'
+import { apiFetch, clearAuthToken } from '../../lib/api'
 
 export default function AdminPage({ theme = 'light', onToggleTheme, onBackHome }) {
   const [admin, setAdmin] = useState(null)
   const [checking, setChecking] = useState(true)
 
   useEffect(() => {
-    fetch('/api/admin/me', { credentials: 'include' })
+    apiFetch('/api/admin/me')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.admin) setAdmin(data.admin)
@@ -18,7 +19,8 @@ export default function AdminPage({ theme = 'light', onToggleTheme, onBackHome }
   }, [])
 
   const handleLogout = async () => {
-    await fetch('/api/admin/logout', { method: 'POST', credentials: 'include' }).catch(() => {})
+    await apiFetch('/api/admin/logout', { method: 'POST' }).catch(() => {})
+    clearAuthToken(true)
     setAdmin(null)
   }
 

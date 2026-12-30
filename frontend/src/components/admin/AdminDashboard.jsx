@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { motion } from 'framer-motion'
+import { apiFetch } from '../../lib/api'
 import {
   ShieldCheck,
   Users,
@@ -59,7 +60,7 @@ export default function AdminDashboard({ admin, theme = 'light', onToggleTheme, 
     setLoading(true)
     setError('')
     try {
-      const res = await fetch('/api/admin/overview', { credentials: 'include' })
+      const res = await apiFetch('/api/admin/overview')
       if (!res.ok) throw new Error('Failed to load admin data.')
       const json = await res.json()
       setData(json)
@@ -77,9 +78,8 @@ export default function AdminDashboard({ admin, theme = 'light', onToggleTheme, 
   const updateCampaignStatus = async (id, status) => {
     setBusyId(`campaign-${id}`)
     try {
-      const res = await fetch(`/api/admin/campaigns/${id}`, {
+      const res = await apiFetch(`/api/admin/campaigns/${id}`, {
         method: 'PATCH',
-        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status }),
       })
@@ -92,9 +92,8 @@ export default function AdminDashboard({ admin, theme = 'light', onToggleTheme, 
   const deleteCampaign = async (id) => {
     setBusyId(`campaign-${id}`)
     try {
-      const res = await fetch(`/api/admin/campaigns/${id}`, {
+      const res = await apiFetch(`/api/admin/campaigns/${id}`, {
         method: 'DELETE',
-        credentials: 'include',
       })
       if (res.ok) await loadOverview()
     } finally {
@@ -105,9 +104,8 @@ export default function AdminDashboard({ admin, theme = 'light', onToggleTheme, 
   const updateSubmissionStatus = async (id, status) => {
     setBusyId(`submission-${id}`)
     try {
-      const res = await fetch(`/api/admin/submissions/${id}`, {
+      const res = await apiFetch(`/api/admin/submissions/${id}`, {
         method: 'PATCH',
-        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status }),
       })
@@ -120,9 +118,8 @@ export default function AdminDashboard({ admin, theme = 'light', onToggleTheme, 
   const deleteSubmission = async (id) => {
     setBusyId(`submission-${id}`)
     try {
-      const res = await fetch(`/api/admin/submissions/${id}`, {
+      const res = await apiFetch(`/api/admin/submissions/${id}`, {
         method: 'DELETE',
-        credentials: 'include',
       })
       if (res.ok) await loadOverview()
     } finally {
@@ -133,9 +130,8 @@ export default function AdminDashboard({ admin, theme = 'light', onToggleTheme, 
   const updateUserStatus = async (id, status) => {
     setBusyId(`user-${id}`)
     try {
-      const res = await fetch(`/api/admin/users/${id}`, {
+      const res = await apiFetch(`/api/admin/users/${id}`, {
         method: 'PATCH',
-        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status }),
       })
@@ -148,9 +144,8 @@ export default function AdminDashboard({ admin, theme = 'light', onToggleTheme, 
   const handleSeedDemo = async () => {
     setBusyId('seed')
     try {
-      const res = await fetch('/api/admin/seed-demo', {
+      const res = await apiFetch('/api/admin/seed-demo', {
         method: 'POST',
-        credentials: 'include',
       })
       if (res.ok) await loadOverview()
     } finally {
