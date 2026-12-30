@@ -53,11 +53,14 @@ export default function AuthInput({
           onChange={onChange}
           placeholder={placeholder}
           autoComplete={autoComplete}
+          autoCapitalize={type === 'email' || type === 'password' ? 'none' : undefined}
+          autoCorrect={type === 'email' || type === 'password' ? 'off' : undefined}
+          spellCheck={type === 'email' || type === 'password' ? false : undefined}
           disabled={disabled}
           tabIndex={tabIndex}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={`w-full h-11 rounded-xl bg-slate-50 dark:bg-[#161922] text-sm text-slate-950 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 transition-all duration-200 outline-none ${
+          className={`w-full h-11 rounded-xl bg-slate-50 dark:bg-[#161922] text-base sm:text-sm text-slate-950 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 transition-all duration-200 outline-none ${
             Icon ? 'pl-10' : 'pl-3.5'
           } ${isPassword ? 'pr-10' : 'pr-3.5'} border ${
             error

@@ -49,6 +49,10 @@ export default function AdminPage({ theme = 'light', onToggleTheme, onBackHome }
       theme={theme}
       onToggleTheme={onToggleTheme}
       onLogout={handleLogout}
+      onSessionExpired={() => {
+        clearAuthToken(true)
+        setAdmin(null)
+      }}
       onBackHome={onBackHome}
     />
   )

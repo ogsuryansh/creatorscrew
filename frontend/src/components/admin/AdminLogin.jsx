@@ -14,10 +14,11 @@ export default function AdminLogin({ theme = 'light', onToggleTheme, onSuccess, 
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    const trimmedEmail = email.trim()
     const nextErrors = {}
-    const emailErr = validateEmail(email)
+    const emailErr = validateEmail(trimmedEmail)
     if (emailErr) nextErrors.email = emailErr
-    if (!password) nextErrors.password = 'Admin password is required.'
+    if (!password.trim()) nextErrors.password = 'Admin password is required.'
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors)
@@ -30,7 +31,7 @@ export default function AdminLogin({ theme = 'light', onToggleTheme, onSuccess, 
       const res = await apiFetch('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), password }),
+        body: JSON.stringify({ email: trimmedEmail, password: password.trim() }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
@@ -108,7 +109,7 @@ export default function AdminLogin({ theme = 'light', onToggleTheme, onSuccess, 
               placeholder="admin@creatorcrew.io"
               icon={Mail}
               error={errors.email}
-              autoComplete="username"
+              autoComplete="email"
             />
 
             <AuthInput
@@ -137,7 +138,7 @@ export default function AdminLogin({ theme = 'light', onToggleTheme, onSuccess, 
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-11 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+              className="w-full h-11 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer touch-manipulation disabled:opacity-60"
             >
               {loading ? (
                 <>

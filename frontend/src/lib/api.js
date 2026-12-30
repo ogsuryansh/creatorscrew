@@ -16,6 +16,7 @@ export const API_BASE = RAW_API_BASE
 
 const USER_TOKEN_KEY = 'cc_auth_token'
 const ADMIN_TOKEN_KEY = 'cc_admin_token'
+const memoryTokenStore = new Map()
 
 export function apiUrl(path) {
   const cleanPath = path.startsWith('/') ? path : `/${path}`
@@ -23,28 +24,47 @@ export function apiUrl(path) {
 }
 
 export function getAuthToken(isAdmin = false) {
+  const key = isAdmin ? ADMIN_TOKEN_KEY : USER_TOKEN_KEY
+  if (memoryTokenStore.has(key)) return memoryTokenStore.get(key) || ''
   try {
-    return localStorage.getItem(isAdmin ? ADMIN_TOKEN_KEY : USER_TOKEN_KEY) || ''
+    return localStorage.getItem(key) || sessionStorage.getItem(key) || ''
   } catch {
-    return ''
+    try {
+      return sessionStorage.getItem(key) || ''
+    } catch {
+      return ''
+    }
   }
 }
 
 export function setAuthToken(token, isAdmin = false) {
+  const key = isAdmin ? ADMIN_TOKEN_KEY : USER_TOKEN_KEY
+  if (!token) return
+  memoryTokenStore.set(key, token)
   try {
-    if (token) {
-      localStorage.setItem(isAdmin ? ADMIN_TOKEN_KEY : USER_TOKEN_KEY, token)
-    }
+    localStorage.setItem(key, token)
+  } catch {
+    // ignore storage restrictions (e.g., strict mobile private mode)
+  }
+  try {
+    sessionStorage.setItem(key, token)
   } catch {
     // ignore storage restrictions
   }
 }
 
 export function clearAuthToken(isAdmin = false) {
+  const key = isAdmin ? ADMIN_TOKEN_KEY : USER_TOKEN_KEY
+  memoryTokenStore.delete(key)
   try {
-    localStorage.removeItem(isAdmin ? ADMIN_TOKEN_KEY : USER_TOKEN_KEY)
+    localStorage.removeItem(key)
   } catch {
-    // ignore storage restrictions
+    // ignore
+  }
+  try {
+    sessionStorage.removeItem(key)
+  } catch {
+    // ignore
   }
 }
 

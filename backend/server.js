@@ -63,8 +63,11 @@ function isAllowedOrigin(origin) {
 const JWT_SECRET =
   process.env.JWT_SECRET ||
   (() => {
-    console.warn('⚠️  JWT_SECRET not set in .env — using temporary dev secret.')
-    return crypto.randomBytes(32).toString('hex')
+    console.warn('⚠️  JWT_SECRET not set in .env — deriving stable fallback secret.')
+    return crypto
+      .createHash('sha256')
+      .update(`creatorscrew:${ADMIN_EMAIL}:${ADMIN_PASSWORD}:${GOOGLE_CLIENT_SECRET || process.env.MONGODB_URI || 'dev'}`)
+      .digest('hex')
   })()
 
 const isGoogleConfigured = Boolean(GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET)
@@ -87,10 +90,18 @@ app.use(
 app.use(express.json())
 app.use(cookieParser())
 
+let lastDbError = ''
+
 // Connect to MongoDB when MONGODB_URI is provided (cached for serverless cold starts)
 async function ensureDbConnected() {
-  if (!process.env.MONGODB_URI) return false
-  if (mongoose.connection.readyState === 1) return true
+  if (!process.env.MONGODB_URI) {
+    lastDbError = 'MONGODB_URI environment variable is not set.'
+    return false
+  }
+  if (mongoose.connection.readyState === 1) {
+    lastDbError = ''
+    return true
+  }
 
   if (!globalThis.__ccMongoosePromise) {
     if (process.platform === 'win32' && process.env.MONGODB_URI.startsWith('mongodb+srv://')) {
@@ -99,13 +110,15 @@ async function ensureDbConnected() {
       } catch {}
     }
     globalThis.__ccMongoosePromise = mongoose
-      .connect(process.env.MONGODB_URI)
+      .connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 })
       .then(() => {
         console.log('🍃 Connected to MongoDB')
+        lastDbError = ''
         return true
       })
       .catch((err) => {
         console.error('❌ MongoDB connection error:', err.message)
+        lastDbError = err.message || 'MongoDB connection failed.'
         globalThis.__ccMongoosePromise = null
         return false
       })
@@ -187,9 +200,9 @@ function issueSessionCookie(res, user, rememberMe = true) {
 }
 
 function getAuthTokenFromReq(req) {
-  if (req.cookies?.cc_token) return req.cookies.cc_token
   const auth = req.headers.authorization || ''
   if (auth.startsWith('Bearer ')) return auth.slice(7)
+  if (req.cookies?.cc_token) return req.cookies.cc_token
   return null
 }
 
@@ -562,7 +575,7 @@ function requireAdmin(req, res, next) {
   try {
     const auth = req.headers.authorization || ''
     const bearer = auth.startsWith('Bearer ') ? auth.slice(7) : ''
-    const token = req.cookies?.cc_admin_token || bearer
+    const token = bearer || req.cookies?.cc_admin_token
     if (!token) return res.status(401).json({ error: 'Admin authentication required.' })
     const decoded = jwt.verify(token, JWT_SECRET)
     if (!decoded?.isAdmin) return res.status(403).json({ error: 'Forbidden.' })
@@ -575,9 +588,10 @@ function requireAdmin(req, res, next) {
 
 app.post('/api/admin/login', (req, res) => {
   const { email = '', password = '' } = req.body
-  const cleanEmail = email.trim().toLowerCase()
+  const cleanEmail = String(email).trim().toLowerCase()
+  const cleanPassword = String(password).trim()
 
-  if (!safeStringEqual(cleanEmail, ADMIN_EMAIL) || !safeStringEqual(password, ADMIN_PASSWORD)) {
+  if (!safeStringEqual(cleanEmail, ADMIN_EMAIL) || !safeStringEqual(cleanPassword, ADMIN_PASSWORD)) {
     return res.status(401).json({ error: 'Invalid admin email or password.' })
   }
 
@@ -616,6 +630,8 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
     res.json({
       ok: true,
       db: isDbConnected() ? 'mongodb' : 'memory',
+      hasMongoUri: Boolean(process.env.MONGODB_URI),
+      dbError: isDbConnected() ? '' : lastDbError,
       stats: {
         totalUsers: users.length,
         creatorsCount: creators.length,
@@ -1062,6 +1078,8 @@ app.get('/api/health', (req, res) =>
   res.json({
     status: 'ok',
     db: isDbConnected() ? 'mongodb' : 'memory',
+    hasMongoUri: Boolean(process.env.MONGODB_URI),
+    dbError: isDbConnected() ? '' : lastDbError,
     googleOAuth: isGoogleConfigured,
     uptime: process.uptime(),
   })

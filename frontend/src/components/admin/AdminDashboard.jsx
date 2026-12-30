@@ -48,7 +48,14 @@ function StatusPill({ status }) {
   )
 }
 
-export default function AdminDashboard({ admin, theme = 'light', onToggleTheme, onLogout, onBackHome }) {
+export default function AdminDashboard({
+  admin,
+  theme = 'light',
+  onToggleTheme,
+  onLogout,
+  onSessionExpired,
+  onBackHome,
+}) {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState('campaigns') // 'campaigns' | 'users' | 'creators' | 'companies'
@@ -61,6 +68,10 @@ export default function AdminDashboard({ admin, theme = 'light', onToggleTheme, 
     setError('')
     try {
       const res = await apiFetch('/api/admin/overview')
+      if (res.status === 401) {
+        onSessionExpired?.()
+        return
+      }
       if (!res.ok) throw new Error('Failed to load admin data.')
       const json = await res.json()
       setData(json)
@@ -69,7 +80,7 @@ export default function AdminDashboard({ admin, theme = 'light', onToggleTheme, 
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [onSessionExpired])
 
   useEffect(() => {
     loadOverview()
@@ -212,9 +223,15 @@ export default function AdminDashboard({ admin, theme = 'light', onToggleTheme, 
               <p className="text-[11px] text-slate-600 dark:text-zinc-400 leading-tight">{admin?.email}</p>
             </div>
             {data?.db && (
-              <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-slate-200 shadow-xs dark:bg-[#0E1015] dark:border-white/[0.08] dark:shadow-none text-[11px] font-mono text-emerald-700 dark:text-emerald-300">
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border shadow-xs dark:bg-[#0E1015] dark:shadow-none text-[11px] font-mono ${
+                  data.db === 'mongodb'
+                    ? 'border-slate-200 dark:border-white/[0.08] text-emerald-700 dark:text-emerald-300'
+                    : 'border-amber-300 dark:border-amber-500/30 text-amber-700 dark:text-amber-300'
+                }`}
+              >
                 <Database className="w-3 h-3" />
-                {data.db === 'mongodb' ? 'MongoDB Atlas' : 'Memory Store'}
+                <span className="hidden xs:inline">{data.db === 'mongodb' ? 'MongoDB Atlas' : 'Memory Store'}</span>
               </span>
             )}
           </div>
@@ -252,6 +269,17 @@ export default function AdminDashboard({ admin, theme = 'light', onToggleTheme, 
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        {data && data.db !== 'mongodb' && (
+          <div className="mb-6 px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-200">
+            <strong className="font-semibold">Temporary memory storage active — data is not saved permanently.</strong>{' '}
+            {data.dbError
+              ? `MongoDB status: ${data.dbError} `
+              : ''}
+            Add <code className="font-mono">MONGODB_URI</code> in Vercel Environment Variables and allow{' '}
+            <code className="font-mono">0.0.0.0/0</code> in MongoDB Atlas Network Access, then redeploy.
+          </div>
+        )}
+
         {/* KPI Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <div className="rounded-2xl bg-white border border-slate-200 shadow-xs dark:bg-[#0E1015] dark:border-white/[0.08] dark:shadow-none p-5">
